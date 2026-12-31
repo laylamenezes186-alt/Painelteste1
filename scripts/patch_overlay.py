@@ -865,6 +865,16 @@ if main_source.count('c.drawCircle(trainingTargetX, trainingTargetY, 12f, p)') !
     raise SystemExit("Final review: fictional target draw anchor mismatch.")
 main_source = main_source.replace('c.drawCircle(trainingTargetX, trainingTargetY, 12f, p)',
                                   'c.drawCircle(trainingTargetX, trainingTargetY, trainingTargetRadius(), p)', 1)
+# Keep the full target inside its tappable preview area and move its caption below it.
+if main_source.count('trainingTargetY = 493f + Random.nextFloat() * 35f') != 1:
+    raise SystemExit("Final review: training target Y range mismatch.")
+main_source = main_source.replace('trainingTargetY = 493f + Random.nextFloat() * 35f',
+                                  'trainingTargetY = 507f + Random.nextFloat() * 28f', 1)
+old_target_caption = 'text(c, if (flag("hide_demo_target")) "ALVO OCULTO" else "TOQUE NO ALVO", 234f, 535f, 6.5f, muted)'
+new_target_caption = 'text(c, if (flag("hide_demo_target")) "ALVO OCULTO" else "TOQUE NO ALVO", 234f, 565f, 6.5f, muted)'
+if main_source.count(old_target_caption) != 1:
+    raise SystemExit("Final review: target caption anchor mismatch.")
+main_source = main_source.replace(old_target_caption, new_target_caption, 1)
 # Extend the two AIM cards to contain the controls that are drawn below y=540.
 for old, new in [
     ('round(c, 78f, 292f, 216f, 540f, 0xFF111116.toInt(), 13f)',
