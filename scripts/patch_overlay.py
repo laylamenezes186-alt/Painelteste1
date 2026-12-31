@@ -1481,7 +1481,7 @@ class SystemActivity : Activity() {
 }
 ''', encoding="utf-8")
 
-# Replace the old launcher entry with the new login screen, preserving all other activities.
+# Make HomeActivity the only launcher: the legacy portrait login must never appear.
 import xml.etree.ElementTree as ET
 manifest_path = ROOT.parents[3] / "AndroidManifest.xml"
 tree = ET.parse(manifest_path)
@@ -1496,28 +1496,92 @@ for activity in list(application.findall("activity")):
         categories = [x.get(android_ns + "name") for x in filt.findall("category")]
         if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
             activity.remove(filt)
-login = ET.SubElement(application, "activity", {
-    android_ns + "name": ".LoginActivity",
-    android_ns + "exported": "true",
-    android_ns + "screenOrientation": "portrait"
-})
-filt = ET.SubElement(login, "intent-filter")
+    if activity.get(android_ns + "name") == ".LoginActivity":
+        application.remove(activity)
+home = application.find("activity[@android:name='.HomeActivity']", {"android": "http://schemas.android.com/apk/res/android"})
+if home is None:
+    home = ET.SubElement(application, "activity", {
+        android_ns + "name": ".HomeActivity",
+        android_ns + "exported": "true",
+        android_ns + "screenOrientation": "landscape"
+    })
+else:
+    home.set(android_ns + "exported", "true")
+    home.set(android_ns + "screenOrientation", "landscape")
+filt = ET.SubElement(home, "intent-filter")
 ET.SubElement(filt, "action", {android_ns + "name": "android.intent.action.MAIN"})
 ET.SubElement(filt, "category", {android_ns + "name": "android.intent.category.LAUNCHER"})
-ET.SubElement(application, "activity", {
-    android_ns + "name": ".HomeActivity",
-    android_ns + "exported": "false",
-    android_ns + "screenOrientation": "landscape"
-})
-# SystemActivity is opened from HomeActivity; it must be declared or Android
-# throws ActivityNotFoundException and closes the app when the user taps Sistema.
-if application.find("activity[@android:name='.SystemActivity']", {"android": "http://schemas.android.com/apk/res/android"}) is None:
-    ET.SubElement(application, "activity", {
+# SystemActivity remains available from the Home screen.
+system = application.find("activity[@android:name='.SystemActivity']", {"android": "http://schemas.android.com/apk/res/android"})
+if system is None:
+    system = ET.SubElement(application, "activity", {
         android_ns + "name": ".SystemActivity",
         android_ns + "exported": "false",
         android_ns + "screenOrientation": "landscape"
     })
+system.set(android_ns + "exported", "false")
 ET.indent(tree, space="    ")
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
-print("07 Kernel login and home screens installed as launcher activities.")
+
+# Add an explicit notification shortcut to Android's Wireless/Developer settings.
+generated = screens.read_text(encoding="utf-8")
+notification_method = '''
+    private fun postWirelessDebugNotification() {
+        val channelId = "07_wireless_debug"
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val channel = android.app.NotificationChannel(
+                channelId, "Depuração sem fio", android.app.NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Atalho para as configurações de depuração do Android." }
+            manager.createNotificationChannel(channel)
+        }
+        val settingsIntent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+        val pendingFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        val settingsPending = android.app.PendingIntent.getActivity(this, 701, settingsIntent, pendingFlags)
+        val builder = if (android.os.Build.VERSION.SDK_INT >= 26) {
+            android.app.Notification.Builder(this, channelId)
+        } else {
+            @Suppress("DEPRECATION") android.app.Notification.Builder(this)
+        }
+        val notification = builder
+            .setSmallIcon(applicationInfo.icon)
+            .setContentTitle("07 TEAM • Depuração sem fio")
+            .setContentText("Toque para abrir Opções do desenvolvedor e ativar Depuração sem fio.")
+            .setContentIntent(settingsPending)
+            .setAutoCancel(true)
+            .addAction(android.app.Notification.Action.Builder(null, "ABRIR CONFIGURAÇÕES", settingsPending).build())
+            .build()
+        manager.notify(701, notification)
+        Toast.makeText(this, "Aviso criado. Toque na notificação para abrir as configurações.", Toast.LENGTH_LONG).show()
+    }
+
+'''
+method_anchor = 'class SystemActivity : Activity() {\\n    override fun onCreate(savedInstanceState: Bundle?) {'
+if generated.count(method_anchor) != 1:
+    raise SystemExit("Wireless notification patch aborted: SystemActivity anchor mismatch.")
+generated = generated.replace(method_anchor, 'class SystemActivity : Activity() {\\n' + notification_method + '    override fun onCreate(savedInstanceState: Bundle?) {', 1)
+button_anchor = '''            addView(KernelUi.button("ABRIR OPÇÕES DO DESENVOLVEDOR") {'''
+if generated.count(button_anchor) != 1:
+    raise SystemExit("Wireless notification patch aborted: developer-settings button anchor mismatch.")
+generated = generated.replace(button_anchor, '''            addView(KernelUi.button("CRIAR NOTIFICAÇÃO • DEPURAÇÃO SEM FIO") {
+                postWirelessDebugNotification()
+            }, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 10 })
+            addView(KernelUi.button("ABRIR OPÇÕES DO DESENVOLVEDOR") {''', 1)
+screens.write_text(generated, encoding="utf-8")
+
+# Build-time guards: no portrait LoginActivity launcher; HomeActivity is the sole launcher.
+check_manifest = ET.parse(manifest_path).getroot()
+check_app = check_manifest.find("application")
+launchers = []
+for act in check_app.findall("activity"):
+    for intent_filter in act.findall("intent-filter"):
+        acts = [node.get(android_ns + "name") for node in intent_filter.findall("action")]
+        cats = [node.get(android_ns + "name") for node in intent_filter.findall("category")]
+        if "android.intent.action.MAIN" in acts and "android.intent.category.LAUNCHER" in cats:
+            launchers.append(act.get(android_ns + "name"))
+if launchers != [".HomeActivity"]:
+    raise SystemExit("Launcher validation failed: expected HomeActivity only, found " + repr(launchers))
+if "postWirelessDebugNotification()" not in generated or "CRIAR NOTIFICAÇÃO • DEPURAÇÃO SEM FIO" not in generated:
+    raise SystemExit("Wireless notification validation failed: action or notification method missing.")
+print("07 Team launcher corrected: legacy login removed; wireless debugging notification shortcut added.")
 
