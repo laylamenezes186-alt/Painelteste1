@@ -596,7 +596,8 @@ main_source = main_source.replace(
     "    private val flags = initialFlags.toMutableMap()\n    private val visualSettings = initialVisualSettings.toMutableMap()\n", 1)
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
-    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
+    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
+helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
 helper_code = helper_anchor + """    private fun setFlag(key: String) {
         flags[key] = !flag(key)
         saveState()
@@ -895,7 +896,8 @@ new_update = """        when (sliderTarget) {
 """
 if main_source.count(old_update) != 1:
     raise SystemExit("Visual patch: slider value mapping mismatch.")
-main_source = main_source.replace(old_update, new_update, 1)main_source = main_source.replace(
+main_source = main_source.replace(old_update, new_update, 1)
+main_source = main_source.replace(
     "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap())",
     "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap(), visualSettings.toMap())", 1)
 main_activity.write_text(main_source, encoding="utf-8")
@@ -1195,4 +1197,3 @@ class VisualSettingTest {
 if "VisualSetting.normalize(key, value)" not in main_source:
     raise SystemExit("Visual settings hardening failed post-check.")
 print("Visual settings hardening applied: persisted and edited values are normalized, with unit tests for bounds and non-finite values.")
-
