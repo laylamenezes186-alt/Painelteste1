@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           source release.properties
           test "$versionName" = "1.2.17"
-          test "$versionCode" = "28"
+          test "$versionCode" = "29"
           if ! git diff --quiet "${GITHUB_SHA}^" "$GITHUB_SHA" -- release.properties; then
             if git cat-file -e "${GITHUB_SHA}^:release.properties" 2>/dev/null; then
               previous_code="$(git show "${GITHUB_SHA}^:release.properties" | sed -n 's/^versionCode=//p')"
@@ -94,7 +94,7 @@ jobs:
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -F "package: name='com.example.painel' versionCode='28' versionName='1.2.17'" <<< "$BADGING"
+          grep -F "package: name='com.example.painel' versionCode='29' versionName='1.2.17'" <<< "$BADGING"
           grep -F "application-debuggable" <<< "$BADGING"
           echo "APK metadata verified: package, version 1.2.17, versionCode 29, debug build."
 
