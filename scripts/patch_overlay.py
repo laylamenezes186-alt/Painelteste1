@@ -1200,3 +1200,218 @@ class VisualSettingTest {
 if "VisualSetting.normalize(key, value)" not in main_source:
     raise SystemExit("Visual settings hardening failed post-check.")
 print("Visual settings hardening applied: persisted and edited values are normalized, with unit tests for bounds and non-finite values.")
+
+
+# Install the screenshot-based 07 Kernel entry screens as the Android launcher.
+# The license field is a local UI demonstration only; no remote license service is impersonated.
+screens = ROOT / "KernelScreens.kt"
+screens.write_text(r'''package com.example.painel
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+private object KernelUi {
+    val bg = Color.rgb(12, 4, 7)
+    val panel = Color.rgb(22, 5, 8)
+    val red = Color.rgb(239, 25, 43)
+    val white = Color.rgb(250, 244, 245)
+    val muted = Color.rgb(190, 160, 165)
+    fun shape(color: Int, stroke: Int = red, radius: Float = 22f): GradientDrawable =
+        GradientDrawable().apply { setColor(color); cornerRadius = radius; setStroke(2, stroke) }
+    fun label(text: String, size: Float, color: Int = white, bold: Boolean = false): TextView =
+        TextView(current).apply {
+            this.text = text; textSize = size; setTextColor(color)
+            if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+    lateinit var current: Context
+    fun button(text: String, click: () -> Unit) = Button(current).apply {
+        this.text = text; textSize = 15f; isAllCaps = false
+        setTextColor(white); background = shape(red, Color.rgb(255, 90, 100), 30f)
+        setOnClickListener { click() }
+    }
+    fun page(activity: Activity, title: String): LinearLayout {
+        current = activity
+        activity.window.statusBarColor = bg
+        activity.window.navigationBarColor = bg
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(22, 18, 22, 18)
+            setBackgroundColor(bg)
+        }
+        root.addView(label("07 Kernel", 30f, red, true), LinearLayout.LayoutParams(-1, 58))
+        root.addView(label(title, 11f, muted, true), LinearLayout.LayoutParams(-1, 30))
+        return root
+    }
+    fun card(context: Context): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL; setPadding(16, 14, 16, 14)
+        background = shape(panel, red, 24f)
+    }
+}
+
+class LoginActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = KernelUi.page(this, "• SYSTEM LOGIN •")
+        root.gravity = Gravity.CENTER_HORIZONTAL
+        root.addView(View(this), LinearLayout.LayoutParams(1, 28))
+        val card = KernelUi.card(this)
+        card.addView(KernelUi.label("LICENSE AUTHENTICATION", 15f, KernelUi.white, true))
+        card.addView(KernelUi.label("Enter your license key to unlock the panel", 12f, KernelUi.muted))
+        val field = EditText(this).apply {
+            hint = "Enter demo key"; setHintTextColor(KernelUi.muted)
+            setTextColor(KernelUi.white); textSize = 15f
+            background = KernelUi.shape(Color.rgb(8, 5, 7), Color.rgb(115, 45, 55), 15f)
+            setPadding(14, 10, 14, 10); inputType = 0x00000081
+        }
+        val fieldRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fieldRow.addView(field, LinearLayout.LayoutParams(0, 56, 1f))
+        val eye = TextView(this).apply {
+            text = "  ◉  "; textSize = 20f; setTextColor(KernelUi.white); gravity = Gravity.CENTER
+            setOnClickListener {
+                val visible = field.inputType == 0x00000001
+                field.inputType = if (visible) 0x00000081 else 0x00000001
+                field.setSelection(field.text.length)
+            }
+        }
+        val paste = TextView(this).apply {
+            text = "▣"; textSize = 21f; setTextColor(KernelUi.white); gravity = Gravity.CENTER
+            setOnClickListener {
+                val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                if (clip.hasPrimaryClip()) field.setText(clip.primaryClip?.getItemAt(0)?.coerceToText(this@LoginActivity))
+            }
+        }
+        fieldRow.addView(eye, LinearLayout.LayoutParams(42, 56))
+        fieldRow.addView(paste, LinearLayout.LayoutParams(38, 56))
+        card.addView(fieldRow, LinearLayout.LayoutParams(-1, 58))
+        card.addView(KernelUi.label("Acesso demonstrativo local — sem autenticação remota.", 10f, KernelUi.muted))
+        val login = KernelUi.button("LOGIN") {
+            if (field.text.toString().isBlank()) {
+                field.error = "Digite uma chave de demonstração"
+            } else {
+                startActivity(Intent(this, HomeActivity::class.java))
+                finish()
+            }
+        }
+        card.addView(login, LinearLayout.LayoutParams(-1, 54).apply { topMargin = 18 })
+        card.addView(KernelUi.label("Need a key? Consulte o administrador do projeto.", 11f, KernelUi.muted))
+        root.addView(card, LinearLayout.LayoutParams(-1, -2))
+        root.addView(View(this), LinearLayout.LayoutParams(1, 24, 1f))
+        root.addView(KernelUi.label("07  •  PAINEL INDEPENDENTE", 10f, KernelUi.muted))
+        setContentView(root)
+    }
+}
+
+class HomeActivity : Activity() {
+    private val gamePackage = "com.dts.freefireth"
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = KernelUi.page(this, "FREE FIRE")
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun gameCard(name: String, region: String, version: String, pkg: String) {
+            val card = KernelUi.card(this)
+            val heading = KernelUi.label(name, 19f, KernelUi.white, true)
+            card.addView(heading)
+            card.addView(KernelUi.label(region, 12f, KernelUi.muted))
+            card.addView(KernelUi.label("Version: $version", 11f, KernelUi.white))
+            card.addView(KernelUi.label("Status: verificação local", 10f, Color.rgb(90, 220, 130)))
+            card.addView(KernelUi.button("▶  LAUNCH") {
+                if (pkg != gamePackage) {
+                    Toast.makeText(this, "Este card é apenas demonstrativo.", Toast.LENGTH_SHORT).show()
+                    return@button
+                }
+                val launch = packageManager.getLaunchIntentForPackage(gamePackage)
+                if (launch == null) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$gamePackage")))
+                    } catch (_: Exception) {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$gamePackage")))
+                    }
+                    Toast.makeText(this, "Free Fire não está instalado; abrindo a Play Store.", Toast.LENGTH_LONG).show()
+                } else {
+                    if (Settings.canDrawOverlays(this)) {
+                        try { startService(Intent(this, PanelOverlayService::class.java)) } catch (_: Exception) { }
+                    } else {
+                        Toast.makeText(this, "Ative a permissão de sobreposição para usar o painel flutuante.", Toast.LENGTH_LONG).show()
+                    }
+                    startActivity(launch)
+                }
+            })
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
+        }
+        gameCard("Free Fire MAX", "Global • Android", "Instalada no dispositivo", gamePackage)
+        gameCard("Free Fire MAX", "India • card demonstrativo", "—", "demo.invalid")
+        gameCard("8 Ball Pool", "Global • card demonstrativo", "—", "demo.invalid")
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("⌂\nHome", "⚙\nSettings", "✦\nSuporte").forEach { item ->
+            val tab = TextView(this).apply {
+                text = item; gravity = Gravity.CENTER; textSize = 13f
+                setTextColor(KernelUi.white); setPadding(8, 12, 8, 8)
+                setOnClickListener {
+                    Toast.makeText(this@HomeActivity, when (item.substringAfter('\n')) {
+                        "Settings" -> "Configurações locais do painel"
+                        "Suporte" -> "Suporte do projeto 07 Kernel"
+                        else -> "Home"
+                    }, Toast.LENGTH_SHORT).show()
+                }
+            }
+            nav.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(nav)
+        setContentView(root)
+    }
+}
+''', encoding="utf-8")
+
+# Replace the old launcher entry with the new login screen, preserving all other activities.
+import xml.etree.ElementTree as ET
+manifest_path = ROOT.parents[3] / "AndroidManifest.xml"
+tree = ET.parse(manifest_path)
+manifest = tree.getroot()
+android_ns = "{http://schemas.android.com/apk/res/android}"
+application = manifest.find("application")
+if application is None:
+    raise SystemExit("Kernel screens: application node missing from AndroidManifest.xml.")
+for activity in list(application.findall("activity")):
+    for filt in list(activity.findall("intent-filter")):
+        actions = [x.get(android_ns + "name") for x in filt.findall("action")]
+        categories = [x.get(android_ns + "name") for x in filt.findall("category")]
+        if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
+            activity.remove(filt)
+login = ET.SubElement(application, "activity", {
+    android_ns + "name": ".LoginActivity",
+    android_ns + "exported": "true",
+    android_ns + "screenOrientation": "portrait"
+})
+filt = ET.SubElement(login, "intent-filter")
+ET.SubElement(filt, "action", {android_ns + "name": "android.intent.action.MAIN"})
+ET.SubElement(filt, "category", {android_ns + "name": "android.intent.category.LAUNCHER"})
+ET.SubElement(application, "activity", {
+    android_ns + "name": ".HomeActivity",
+    android_ns + "exported": "false",
+    android_ns + "screenOrientation": "portrait"
+})
+ET.indent(tree, space="    ")
+tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+print("07 Kernel login and home screens installed as launcher activities.")
+
