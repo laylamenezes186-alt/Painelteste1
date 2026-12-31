@@ -95,7 +95,7 @@ source = (source.replace(old_width, new_width, 1)
 target.write_text(source, encoding="utf-8")
 
 # Harden app backup policy and provide an explicit launcher icon.
-manifest_path = ROOT.parent / "AndroidManifest.xml"
+manifest_path = ROOT.parents[2] / "AndroidManifest.xml"
 manifest = manifest_path.read_text(encoding="utf-8")
 old_app = """    <application
         android:allowBackup="false"
@@ -110,7 +110,7 @@ if manifest.count(old_app) != 1:
     raise SystemExit("Patch abortado: bloco application do manifesto não encontrado exatamente uma vez.")
 manifest_path.write_text(manifest.replace(old_app, new_app, 1), encoding="utf-8")
 
-res_root = ROOT.parent / "res"
+res_root = ROOT.parents[2] / "res"
 drawable_dir = res_root / "drawable"
 xml_dir = res_root / "xml"
 drawable_dir.mkdir(parents=True, exist_ok=True)
