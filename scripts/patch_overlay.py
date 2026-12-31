@@ -18,6 +18,31 @@ new_view_marker = """        val screenWidthDp = (resources.displayMetrics.width
         val compactContentHeightDp = (expandedContentHeightDp - 50).coerceAtLeast(120)
 
         val view = PanelView("""
+old_start_guard = """        if (overlayRoot == null) showOverlay()
+        return START_NOT_STICKY
+"""
+new_start_guard = """        if (overlayRoot == null) {
+            try {
+                showOverlay()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Falha ao preparar o painel flutuante.", Toast.LENGTH_LONG).show()
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+        }
+        return START_NOT_STICKY
+"""
+old_add_guard = """        try {
+            windowManager?.addView(root, layoutParams)
+"""
+new_add_guard = """        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "A permissão de sobreposição foi revogada.", Toast.LENGTH_LONG).show()
+            stopSelf()
+            return
+        }
+        try {
+            windowManager?.addView(root, layoutParams)
+"""
 old_drag = """                        params.x = originX + (event.rawX - startX).toInt()
                         params.y = (originY + (event.rawY - startY).toInt()).coerceAtLeast(0)
 """
@@ -57,6 +82,8 @@ if source.count(old_drag) != 1:
 
 source = (source.replace(old_width, new_width, 1)
           .replace(old_view_marker, new_view_marker, 1)
+          .replace(old_start_guard, new_start_guard, 1)
+          .replace(old_add_guard, new_add_guard, 1)
           .replace(old_drag, new_drag, 1)
           .replace(old_compact, new_compact, 1)
           .replace(old_view_height, new_view_height, 1)
