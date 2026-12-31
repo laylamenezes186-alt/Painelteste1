@@ -954,9 +954,9 @@ print("App version bumped to 1.2.14 (versionCode 27); unique monotonic version f
 main_source = main_activity.read_text(encoding="utf-8")
 service_source = target.read_text(encoding="utf-8")
 app_gradle_text = (ROOT.parents[5] / "build.gradle").read_text(encoding="utf-8")
-if "versionCode 26" not in app_gradle_text or "versionName '1.2.14'" not in app_gradle_text:
-    raise SystemExit("Post-patch validation failed: APK Gradle version is not 1.2.14 / code 26.")
-if 'text(c, "PREMIUM PANEL  •  1.2.14", 24f, 57f, 9f, muted)' not in main_source:
+if "versionCode 27" not in app_gradle_text or "versionName '1.2.15'" not in app_gradle_text:
+    raise SystemExit("Post-patch validation failed: APK Gradle version is not 1.2.15 / code 27.")
+if 'text(c, "PREMIUM PANEL  •  1.2.15", 24f, 57f, 9f, muted)' not in main_source:
     raise SystemExit("Post-patch validation failed: visible panel version label is not 1.2.14.")
 if 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' not in main_source or 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' not in main_source:
     raise SystemExit("Post-patch validation failed: AIM cards exceed the 610dp content viewport.")
