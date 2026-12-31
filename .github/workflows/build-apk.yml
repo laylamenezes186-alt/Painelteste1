@@ -92,7 +92,8 @@ jobs:
           grep -Fq "versionCode $versionCode" "$app_gradle"
           grep -Fq "versionName '$versionName'" "$app_gradle"
           grep -Fq "07 TEAM  •  $versionName" "$main_source"
-          echo "Juiz aprovou: script, identidade do aplicativo, versão Gradle e rótulo visível."
+          grep -Fq 'class SystemActivity : Activity()' "$generated_kernel"
+          echo "Juiz aprovou: script, manifesto da tela Sistema, identidade, versão Gradle e rótulo visível."
 
       - name: Registrar resultado do juiz
         if: always()
