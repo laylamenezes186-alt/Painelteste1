@@ -884,4 +884,22 @@ service_source = service_source.replace('initialChestRate = prefs.getFloat("ches
                                         'initialChestRate = prefs.getFloat("chest_rate", 2f),', 1)
 target.write_text(service_source, encoding="utf-8")
 print("Final review fixes applied: migrate chest level to 0..4, apply level to the fictional target radius, show visual-assist preview, and contain AIM controls within their cards.")
+ 
+# Bump the app version so Android can install this reviewed build over v1.2.11.
+app_gradle = ROOT.parents[5] / "build.gradle"
+app_gradle_text = app_gradle.read_text(encoding="utf-8")
+if app_gradle_text.count("versionCode 23") != 1 or app_gradle_text.count("versionName '1.2.11'") != 1:
+    raise SystemExit("Version bump aborted: expected v1.2.11 / versionCode 23 exactly once.")
+app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 24", 1)
+app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.12'", 1)
+app_gradle.write_text(app_gradle_text, encoding="utf-8")
+
+main_source = main_activity.read_text(encoding="utf-8")
+old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
+new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.12", 24f, 57f, 9f, muted)'
+if main_source.count(old_version_label) != 1:
+    raise SystemExit("Version bump aborted: panel version label mismatch.")
+main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
+print("App version bumped to 1.2.12 (versionCode 24) for an in-place Android update.")
+
 
