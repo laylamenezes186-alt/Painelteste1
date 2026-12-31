@@ -595,7 +595,7 @@ main_source = main_source.replace(
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
-helper_anchor = "    private fun flag(key: String) = flags[key] == true\\n"
+helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
 helper_code = helper_anchor + """    private fun setFlag(key: String) {
         flags[key] = !flag(key)
         saveState()
