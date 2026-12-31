@@ -560,10 +560,11 @@ old_service_cb = "onStateChanged = { enabled, intensity, fov, headshot, chest, u
 if service_source.count(old_service_cb) != 1:
     raise SystemExit("Visual patch: service callback mismatch.")
 service_source = service_source.replace(old_service_cb, "onStateChanged = { enabled, intensity, fov, headshot, chest, updatedFlags, visualSettings ->", 1)
-service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }.toMutableMap().apply {
+service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }\n'
+service_flags_extra = """        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
-        }\n'
-service_flags_extra = service_flags_anchor + """        val initialVisualSettings = mapOf(
+        }
+        val initialVisualSettings = mapOf(
             "esp_color" to prefs.getFloat("esp_color", 0f),
             "esp_thickness" to prefs.getFloat("esp_thickness", 2f),
             "esp_position" to prefs.getFloat("esp_position", 0f),
