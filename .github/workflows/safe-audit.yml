@@ -47,6 +47,16 @@ jobs:
           done < audit-report/manifests.txt
           cp "$app_dir/build.gradle" audit-report/app-build.gradle.txt
           find "$app_dir/src/main" -type f | sort > audit-report/source-inventory.txt
+          while IFS= read -r source; do
+            case "$source" in
+              *.kt|*.java|*.xml)
+                printf "\n===== %s =====\n" "$source" >> audit-report/source-review.txt
+                cat "$source" >> audit-report/source-review.txt
+                ;;
+            esac
+          done < audit-report/source-inventory.txt
+          echo "Revisão dos fontes Kotlin/Java/XML:"
+          cat audit-report/source-review.txt
           grep -RniE 'AndroidKeyStore|KeyGenParameterSpec|PlayIntegrity|IntegrityManager|usesCleartextTraffic|setJavaScriptEnabled|DexClassLoader|Runtime\.getRuntime\(\)\.exec|ProcessBuilder|/proc/.*/mem|ptrace|Memory\.read|Memory\.write' "$app_dir/src/main" > audit-report/security-pattern-review.txt 2>/dev/null
           echo "Manifesto, configuração Gradle, inventário e padrões estáticos salvos no relatório."
           cat audit-report/manifest-review.txt
