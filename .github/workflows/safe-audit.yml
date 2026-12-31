@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          project_dir="$(dirname "$(find build-src -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)")"
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
           app_dir="$project_dir/app"
           manifest="$app_dir/src/main/AndroidManifest.xml"
           service="$app_dir/src/main/java/com/example/painel/PanelOverlayService.kt"
