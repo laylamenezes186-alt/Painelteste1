@@ -1021,7 +1021,7 @@ app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", f"versionName 
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
-old_version_label = 'text(c, "DARK TEAM  •  1.2.11", 24f, 57f, 9f, muted)'
+old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
 new_version_label = f'text(c, "DARK TEAM  •  {release_version}", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")

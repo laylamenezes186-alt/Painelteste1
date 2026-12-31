@@ -81,7 +81,7 @@ jobs:
           grep -Fxq "versionName=1.2.18" release.properties
           grep -Fq "versionCode 30" "$app_gradle"
           grep -Fq "versionName '1.2.18'" "$app_gradle"
-          grep -Fq 'PREMIUM PANEL  •  1.2.18' "$main_source"
+          grep -Fq 'DARK TEAM  •  1.2.18' "$main_source"
           grep -Fq 'TrainingStats.accuracyPercent(trainingHits, attempts)' "$main_source"
           grep -Fq 'TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts))' "$main_source"
           grep -Fq 'classifiesAccuracyAtEveryBoundary' "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
