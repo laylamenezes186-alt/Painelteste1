@@ -533,6 +533,8 @@ if main_source.count(old_cb) != 1:
 main_source = main_source.replace(old_cb, "onStateChanged = { enabled, intensity, fovRadius, headshotRate, chestRate, flags, visualSettings ->", 1)
 flags_anchor = """        val initialFlags = flagKeys.associateWith { key ->
             prefs.getBoolean(key, key == "hide_info")
+        }.toMutableMap().apply {
+            this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
         }
 """
 flags_extra = flags_anchor + """        val initialVisualSettings = mapOf(
@@ -558,7 +560,9 @@ old_service_cb = "onStateChanged = { enabled, intensity, fov, headshot, chest, u
 if service_source.count(old_service_cb) != 1:
     raise SystemExit("Visual patch: service callback mismatch.")
 service_source = service_source.replace(old_service_cb, "onStateChanged = { enabled, intensity, fov, headshot, chest, updatedFlags, visualSettings ->", 1)
-service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }\n'
+service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }.toMutableMap().apply {
+            this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
+        }\n'
 service_flags_extra = service_flags_anchor + """        val initialVisualSettings = mapOf(
             "esp_color" to prefs.getFloat("esp_color", 0f),
             "esp_thickness" to prefs.getFloat("esp_thickness", 2f),
@@ -590,7 +594,13 @@ main_source = main_source.replace(
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
-helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
+helper_anchor = "    private fun flag(key: String) = flags[key] == true
+    private fun setFlag(key: String) {
+        flags[key] = !flag(key)
+        saveState()
+        invalidate()
+    }
+"
 helper_code = helper_anchor + """    private fun visual(key: String, fallback: Float) = visualSettings[key] ?: fallback
     private fun paletteColor(index: Float): Int = when (index.toInt()) {
         0 -> 0xFFE53945.toInt()
@@ -693,7 +703,9 @@ main_source = main_source[:esp_start] + esp_code + main_source[esp_end:]
 fov_start = main_source.index('        text(c, "FOV Radius • DEMO"')
 fov_end_marker = '        pill(c, 282f, 464f, flag("hide_demo_target"), "ON", "OFF")'
 fov_end = main_source.index(fov_end_marker, fov_start) + len(fov_end_marker)
-fov_code = """        text(c, "FOV Radius • PRÉVIA LOCAL", 234f, 350f, 7.5f, white)
+fov_code = """        toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 234f)
+        text(c, "SIMULAÇÃO LOCAL • NÃO CONTROLA O JOGO", 234f, 340f, 5.8f, muted)
+        text(c, "FOV Radius • PRÉVIA LOCAL", 234f, 350f, 7.5f, white)
         text(c, fovRadius.toInt().toString(), 342f, 350f, 7.5f, red, true)
         slider(c, 234f, 362f, 360f, fovRadius / 3.6f)
         text(c, "COR DO FOV", 234f, 390f, 7.2f, white)
@@ -759,7 +771,11 @@ touch_anchor = """                if (page == 3 && x in 230f..370f && y in 493f.
                     return true
                 }
 """
-touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f && y in 486f..506f) {
+touch_code = touch_anchor + """                if (page == 3 && x in 234f..370f && y in 304f..344f) {
+                    setFlag("aim_silent_demo")
+                    return true
+                }
+                if (page == 3 && x in 88f..206f && y in 486f..506f) {
                     sliderTarget = "headshot_rate"
                     dragging = true
                     updateSlider(x)
@@ -1049,6 +1065,9 @@ if 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' in main_source or 
     raise SystemExit("Post-patch validation failed: legacy oversized AIM card boundary remains.")
 
 required_main_markers = {
+    "Aim Silent local demo toggle": 'toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 234f)',
+    "Aim Silent local state persistence": 'this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)',
+    "Aim Silent local touch action": 'setFlag("aim_silent_demo")',
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
     "ESP box control": '"esp_box"',
