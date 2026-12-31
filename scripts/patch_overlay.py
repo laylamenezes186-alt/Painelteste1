@@ -1080,7 +1080,7 @@ required_main_markers = {
     "Aim Silent local touch action": 'setFlag("aim_silent_demo")',
     "Aim Lock local demo toggle": 'toggleRow(c, "AIM LOCK", "aim_lock_demo", 360f, 88f)',
     "Aim Lock local state persistence": 'this["aim_lock_demo"] = prefs.getBoolean("aim_lock_demo", false)',
-    "Aim Lock local touch action": 'setFlag("aim_lock_demo")'
+    "Aim Lock local touch action": 'setFlag("aim_lock_demo")',
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
     "ESP health control": '"esp_health"',
