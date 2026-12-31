@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          project_dir="$(dirname "$(find build-src -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)")"
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
           root_gradle="$project_dir/build.gradle"
           app_gradle="$project_dir/app/build.gradle"
           wrapper="$project_dir/gradle/wrapper/gradle-wrapper.properties"
