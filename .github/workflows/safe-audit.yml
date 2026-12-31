@@ -65,6 +65,31 @@ jobs:
           cat audit-report/manifest-review.txt
           cat audit-report/security-pattern-review.txt || true
 
+      - name: Verify official game launcher and safe app configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          project_dir="$(dirname "$(find build-src -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)")"
+          app_dir="$project_dir/app"
+          manifest="$app_dir/src/main/AndroidManifest.xml"
+          service="$app_dir/src/main/java/com/example/painel/PanelOverlayService.kt"
+          activity="$app_dir/src/main/java/com/example/painel/MainActivity.kt"
+          grep -Fq '<package android:name="com.dts.freefireth"' "$manifest"
+          grep -Fq 'private val freeFirePackage = "com.dts.freefireth"' "$service"
+          grep -Fq 'getLaunchIntentForPackage(freeFirePackage)' "$service"
+          grep -Fq 'android:allowBackup="false"' "$manifest"
+          grep -Fq 'android:usesCleartextTraffic="false"' "$manifest"
+          grep -Fq 'Acesso demonstrativo local' "$activity"
+          {
+            echo "Verificações estáticas aprovadas:"
+            echo "- pacote oficial do Free Fire declarado em <queries>"
+            echo "- serviço usa o mesmo identificador de pacote"
+            echo "- intent de inicialização do jogo presente"
+            echo "- backup automático desativado"
+            echo "- tráfego HTTP sem TLS desativado"
+            echo "- login demonstrativo identificado como não seguro"
+          } | tee audit-report/launcher-safety-checks.txt
+
       - name: Run Android lint and unit tests
         id: android_tests
         shell: bash
