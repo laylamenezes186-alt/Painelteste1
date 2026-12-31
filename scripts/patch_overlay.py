@@ -1018,6 +1018,9 @@ if app_gradle_text.count("versionCode 23") != 1 or app_gradle_text.count("versio
     raise SystemExit("Version bump aborted: expected source archive v1.2.11 / code 23 exactly once.")
 app_gradle_text = app_gradle_text.replace("versionCode 23", f"versionCode {release_code}", 1)
 app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", f"versionName '{release_version}'", 1)
+if app_gradle_text.count("applicationId 'com.example.painel'") != 1:
+    raise SystemExit("Application ID patch aborted: expected original app ID exactly once.")
+app_gradle_text = app_gradle_text.replace("applicationId 'com.example.painel'", "applicationId 'com.darkteam.seventeam'", 1)
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
@@ -1036,6 +1039,8 @@ service_source = target.read_text(encoding="utf-8")
 app_gradle_text = (ROOT.parents[5] / "build.gradle").read_text(encoding="utf-8")
 if f"versionCode {release_code}" not in app_gradle_text or f"versionName '{release_version}'" not in app_gradle_text:
     raise SystemExit("Post-patch validation failed: APK Gradle version does not match release.properties.")
+if "applicationId 'com.darkteam.seventeam'" not in app_gradle_text:
+    raise SystemExit("Post-patch validation failed: 07 Team applicationId is not isolated from Dark Team.")
 if new_version_label not in main_source:
     raise SystemExit("Post-patch validation failed: visible panel version label does not match release.properties.")
 if 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' not in main_source or 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' not in main_source:
