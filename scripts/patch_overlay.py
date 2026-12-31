@@ -822,7 +822,7 @@ main_source = main_source.replace(
 main_activity.write_text(main_source, encoding="utf-8")
 print("Added local training percentage, FOV color/thickness, ESP color/thickness/position, and persistent settings.")
 
-// Final review fixes for the local 0..4 training control and preview behavior.
+# Final review fixes for the local 0..4 training control and preview behavior.
 main_source = main_activity.read_text(encoding="utf-8")
 migration_anchor = """        if (prefs.getInt("panel_schema_version", 0) < 10) {
             prefs.edit()
