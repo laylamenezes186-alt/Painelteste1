@@ -93,4 +93,59 @@ source = (source.replace(old_width, new_width, 1)
           .replace(old_view_height, new_view_height, 1)
           .replace(old_window_height, new_window_height, 1))
 target.write_text(source, encoding="utf-8")
+
+# Harden app backup policy and provide an explicit launcher icon.
+manifest_path = ROOT.parent / "AndroidManifest.xml"
+manifest = manifest_path.read_text(encoding="utf-8")
+old_app = """    <application
+        android:allowBackup="false"
+"""
+new_app = """    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_vexyron"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+"""
+if manifest.count(old_app) != 1:
+    raise SystemExit("Patch abortado: bloco application do manifesto não encontrado exatamente uma vez.")
+manifest_path.write_text(manifest.replace(old_app, new_app, 1), encoding="utf-8")
+
+res_root = ROOT.parent / "res"
+drawable_dir = res_root / "drawable"
+xml_dir = res_root / "xml"
+drawable_dir.mkdir(parents=True, exist_ok=True)
+xml_dir.mkdir(parents=True, exist_ok=True)
+
+icon_path = drawable_dir / "ic_vexyron.xml"
+icon_path.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#111116" android:pathData="M0,0h48v48h-48z" />
+    <path android:fillColor="#B91C26" android:pathData="M7,8h8l9,23 9,-23h8L27,40h-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M20,8h8l-4,10z" />
+</vector>
+''', encoding="utf-8")
+
+(xml_dir / "data_extraction_rules.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+    </device-transfer>
+</data-extraction-rules>
+''', encoding="utf-8")
+
+(xml_dir / "backup_rules.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="root" path="." />
+</full-backup-content>
+''', encoding="utf-8")
+
+print("App hardening applied: backup exclusions and launcher icon.")
+
 print("Overlay patch applied: responsive width and bounded drag.")
