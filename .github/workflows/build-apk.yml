@@ -14,7 +14,84 @@ permissions:
   contents: read
 
 jobs:
+  judge:
+    name: Juiz — validar antes de compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout histórico completo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Conferir versão e impedir repetição/regressão
+        shell: bash
+        run: |
+          set -euo pipefail
+          source release.properties
+          [[ "$versionName" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          [[ "$versionCode" =~ ^[0-9]+$ ]]
+          test "$versionCode" -gt 0
+          parent="${GITHUB_SHA}^"
+          if git cat-file -e "$parent:release.properties" 2>/dev/null; then
+            previous="$(git show "$parent:release.properties")"
+            previous_code="$(sed -n 's/^versionCode=//p' <<< "$previous" | tail -n1)"
+            previous_name="$(sed -n 's/^versionName=//p' <<< "$previous" | tail -n1)"
+            [[ "$previous_code" =~ ^[0-9]+$ ]]
+            if [ "$versionCode" -le "$previous_code" ]; then
+              echo "::error::Juiz bloqueou: versionCode $versionCode não é maior que o anterior $previous_code."
+              exit 1
+            fi
+            if [ "$versionName" = "$previous_name" ]; then
+              echo "::error::Juiz bloqueou: versionName $versionName está repetida."
+              exit 1
+            fi
+          else
+            echo "::error::Juiz bloqueou: não foi possível confirmar a versão anterior no histórico."
+            exit 1
+          fi
+          echo "Aprovado pelo juiz: $versionName / código $versionCode (anterior: $previous_name / $previous_code)."
+
+      - name: Validar script de atualização e pacote isolado
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/patch_overlay.py
+          mkdir -p build-src
+          unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
+          python3 scripts/patch_overlay.py
+          project="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11"
+          app_gradle="$project/app/build.gradle"
+          main_source="$project/app/src/main/java/com/example/painel/MainActivity.kt"
+          grep -Fq "applicationId 'com.darkteam.seventeam'" "$app_gradle"
+          grep -Fq "versionCode $versionCode" "$app_gradle"
+          grep -Fq "versionName '$versionName'" "$app_gradle"
+          grep -Fq "07 TEAM  •  $versionName" "$main_source"
+          echo "Juiz aprovou: script, identidade do aplicativo, versão Gradle e rótulo visível."
+
+      - name: Registrar resultado do juiz
+        if: always()
+        run: |
+          mkdir -p judge-report
+          {
+            echo "07 TEAM — relatório do juiz"
+            echo "Commit: $GITHUB_SHA"
+            echo "Job: $GITHUB_JOB"
+            echo "A compilação só pode iniciar se este job for aprovado."
+          } > judge-report/juiz.txt
+
+      - name: Publicar relatório do juiz
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 07-TEAM-judge-report-${{ github.run_number }}
+          path: judge-report/juiz.txt
+          if-no-files-found: error
+          retention-days: 14
+
   build-debug-apk:
+    name: Compilar APK após aprovação do juiz
+    needs: judge
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -40,12 +117,6 @@ jobs:
           unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
           test -f build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build.gradle
           test -f build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/settings.gradle
-          echo "=== Gradle wrapper configuration ==="
-          cat build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/gradle/wrapper/gradle-wrapper.properties
-          echo "=== Root Gradle plugins ==="
-          sed -n '1,160p' build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/build.gradle
-          echo "=== App Gradle configuration ==="
-          sed -n '1,180p' build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build.gradle
 
       - name: Apply responsive overlay fixes
         run: python3 scripts/patch_overlay.py
@@ -55,26 +126,6 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-provider: basic
-
-      - name: Verify release metadata is new and monotonic
-        shell: bash
-        run: |
-          set -euo pipefail
-          source release.properties
-          test "$versionName" = "1.0.1"
-          test "$versionCode" = "31"
-          if ! git diff --quiet "${GITHUB_SHA}^" "$GITHUB_SHA" -- release.properties; then
-            if git cat-file -e "${GITHUB_SHA}^:release.properties" 2>/dev/null; then
-              previous_code="$(git show "${GITHUB_SHA}^:release.properties" | sed -n 's/^versionCode=//p')"
-            else
-              previous_code=27
-            fi
-            if [ "$versionCode" -le "$previous_code" ]; then
-              echo "Release recusado: versionCode precisa ser maior que o anterior ($previous_code)."
-              exit 1
-            fi
-          fi
-          echo "Release monotônico validado: $versionName / código $versionCode."
 
       - name: Run lint and unit tests before packaging
         working-directory: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11
@@ -89,20 +140,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          source "$GITHUB_WORKSPACE/release.properties"
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -F "package: name='com.darkteam.seventeam' versionCode='31' versionName='1.0.1'" <<< "$BADGING"
+          grep -F "package: name='com.darkteam.seventeam' versionCode='$versionCode' versionName='$versionName'" <<< "$BADGING"
           grep -F "application-debuggable" <<< "$BADGING"
-          echo "APK metadata verified: package, version 1.0.1, versionCode 31, debug build."
+          echo "APK conferido: com.darkteam.seventeam / $versionName / código $versionCode."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 07-TEAM-v1.0.1-debug-apk
+          name: 07-TEAM-debug-apk-${{ github.run_number }}
           path: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -111,7 +163,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: 07-TEAM-lint-report
+          name: 07-TEAM-lint-report-${{ github.run_number }}
           path: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build/reports/lint-results-debug.html
           if-no-files-found: warn
           retention-days: 14
