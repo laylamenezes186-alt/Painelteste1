@@ -387,8 +387,8 @@ root_gradle.write_text(root_gradle_text.replace(old_agp, new_agp, 1), encoding="
 
 wrapper_path = project_root / "gradle" / "wrapper" / "gradle-wrapper.properties"
 wrapper_text = wrapper_path.read_text(encoding="utf-8")
-old_distribution = r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-bin.zip"
-new_distribution = r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+old_distribution = r"distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip"
+new_distribution = r"distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
 old_checksum = "distributionSha256Sum=544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
 new_checksum = "distributionSha256Sum=f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6"
 if wrapper_text.count(old_distribution) != 1 or wrapper_text.count(old_checksum) != 1:
