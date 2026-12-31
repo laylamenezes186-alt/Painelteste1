@@ -1267,54 +1267,91 @@ private object KernelUi {
 }
 
 class LoginActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("07_kernel_login", Context.MODE_PRIVATE) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = KernelUi.page(this, "• SYSTEM LOGIN •")
+        val root = KernelUi.page(this, "LOGIN")
         root.gravity = Gravity.CENTER_HORIZONTAL
-        root.addView(View(this), LinearLayout.LayoutParams(1, 28))
-        val card = KernelUi.card(this)
-        card.addView(KernelUi.label("LICENSE AUTHENTICATION", 15f, KernelUi.white, true))
-        card.addView(KernelUi.label("Enter your license key to unlock the panel", 12f, KernelUi.muted))
-        val field = EditText(this).apply {
-            hint = "Enter demo key"; setHintTextColor(KernelUi.muted)
-            setTextColor(KernelUi.white); textSize = 15f
+        root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+        val fieldRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             background = KernelUi.shape(Color.rgb(8, 5, 7), Color.rgb(115, 45, 55), 15f)
-            setPadding(14, 10, 14, 10); inputType = 0x00000081
+            setPadding(10, 0, 6, 0)
         }
-        val fieldRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        fieldRow.addView(field, LinearLayout.LayoutParams(0, 56, 1f))
+        val field = EditText(this).apply {
+            hint = "Digite sua key"
+            setHintTextColor(KernelUi.muted)
+            setTextColor(KernelUi.white)
+            textSize = 15f
+            background = null
+            singleLine = true
+            setPadding(8, 10, 8, 10)
+            inputType = 0x00000081
+            setText(prefs.getString("saved_key", "") ?: "")
+        }
+        fieldRow.addView(field, LinearLayout.LayoutParams(0, 58, 1f))
+
         val eye = TextView(this).apply {
-            text = "  ◉  "; textSize = 20f; setTextColor(KernelUi.white); gravity = Gravity.CENTER
-            setOnClickListener {
-                val visible = field.inputType == 0x00000001
-                field.inputType = if (visible) 0x00000081 else 0x00000001
-                field.setSelection(field.text.length)
-            }
+            text = "◉"
+            textSize = 21f
+            setTextColor(KernelUi.white)
+            gravity = Gravity.CENTER
+            contentDescription = "Mostrar ou esconder key"
+        }
+        var visible = false
+        eye.setOnClickListener {
+            visible = !visible
+            field.inputType = if (visible) 0x00000001 else 0x00000081
+            field.setSelection(field.text.length)
+            eye.text = if (visible) "◎" else "◉"
         }
         val paste = TextView(this).apply {
-            text = "▣"; textSize = 21f; setTextColor(KernelUi.white); gravity = Gravity.CENTER
+            text = "▣"
+            textSize = 22f
+            setTextColor(KernelUi.white)
+            gravity = Gravity.CENTER
+            contentDescription = "Colar key"
             setOnClickListener {
-                val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                if (clip.hasPrimaryClip()) field.setText(clip.primaryClip?.getItemAt(0)?.coerceToText(this@LoginActivity))
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                if (clipboard.hasPrimaryClip()) {
+                    val value = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this@LoginActivity)?.toString()
+                    if (!value.isNullOrBlank()) {
+                        field.setText(value.trim())
+                        field.setSelection(field.text.length)
+                    }
+                } else {
+                    Toast.makeText(this@LoginActivity, "Área de transferência vazia.", Toast.LENGTH_SHORT).show()
+                }
             }
         }
-        fieldRow.addView(eye, LinearLayout.LayoutParams(42, 56))
-        fieldRow.addView(paste, LinearLayout.LayoutParams(38, 56))
-        card.addView(fieldRow, LinearLayout.LayoutParams(-1, 58))
-        card.addView(KernelUi.label("Acesso demonstrativo local — sem autenticação remota.", 10f, KernelUi.muted))
-        val login = KernelUi.button("LOGIN") {
-            if (field.text.toString().isBlank()) {
-                field.error = "Digite uma chave de demonstração"
+        fieldRow.addView(eye, LinearLayout.LayoutParams(42, 58))
+        fieldRow.addView(paste, LinearLayout.LayoutParams(42, 58))
+        root.addView(fieldRow, LinearLayout.LayoutParams(-1, 60))
+
+        // Save every edit locally so the key is restored on the next app launch.
+        field.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                prefs.edit().putString("saved_key", s?.toString().orEmpty()).apply()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        root.addView(KernelUi.button("LOGIN") {
+            val key = field.text.toString().trim()
+            if (key.isEmpty()) {
+                field.error = "Digite sua key"
             } else {
+                prefs.edit().putString("saved_key", key).apply()
                 startActivity(Intent(this, HomeActivity::class.java))
                 finish()
             }
-        }
-        card.addView(login, LinearLayout.LayoutParams(-1, 54).apply { topMargin = 18 })
-        card.addView(KernelUi.label("Need a key? Consulte o administrador do projeto.", 11f, KernelUi.muted))
-        root.addView(card, LinearLayout.LayoutParams(-1, -2))
-        root.addView(View(this), LinearLayout.LayoutParams(1, 24, 1f))
-        root.addView(KernelUi.label("07  •  PAINEL INDEPENDENTE", 10f, KernelUi.muted))
+        }, LinearLayout.LayoutParams(-1, 54).apply { topMargin = 12 })
+
+        root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         setContentView(root)
     }
 }
