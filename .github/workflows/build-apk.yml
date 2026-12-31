@@ -54,6 +54,10 @@ jobs:
           gradle-version: '8.11.1'
           cache-provider: basic
 
+      - name: Run lint and unit tests before packaging
+        working-directory: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11
+        run: gradle --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest
+
       - name: Compile debug APK
         working-directory: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11
         run: gradle --no-daemon --stacktrace :app:assembleDebug
@@ -64,4 +68,13 @@ jobs:
           name: NOVARYX-AURORA-debug-apk
           path: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVARYX-AURORA-lint-report
+          path: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build/reports/lint-results-debug.html
+          if-no-files-found: warn
           retention-days: 14
