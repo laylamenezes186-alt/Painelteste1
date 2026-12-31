@@ -275,6 +275,47 @@ class TrainingLevelTest {
 }
 """, encoding="utf-8")
 
+# Calculate local training accuracy without division-by-zero or integer overflow.
+(ROOT / "TrainingStats.kt").write_text("""package com.example.painel
+
+internal object TrainingStats {
+    fun accuracyPercent(hits: Int, attempts: Int): Int {
+        if (attempts <= 0) return 0
+        val safeHits = hits.coerceIn(0, attempts)
+        return ((safeHits.toLong() * 100L) / attempts.toLong()).toInt()
+    }
+}
+""", encoding="utf-8")
+(test_dir / "TrainingStatsTest.kt").write_text("""package com.example.painel
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TrainingStatsTest {
+    @Test
+    fun emptyOrInvalidAttemptsReturnZero() {
+        assertEquals(0, TrainingStats.accuracyPercent(0, 0))
+        assertEquals(0, TrainingStats.accuracyPercent(5, 0))
+        assertEquals(0, TrainingStats.accuracyPercent(5, -2))
+    }
+
+    @Test
+    fun calculatesWholeNumberAccuracy() {
+        assertEquals(0, TrainingStats.accuracyPercent(0, 10))
+        assertEquals(70, TrainingStats.accuracyPercent(7, 10))
+        assertEquals(100, TrainingStats.accuracyPercent(10, 10))
+        assertEquals(33, TrainingStats.accuracyPercent(1, 3))
+    }
+
+    @Test
+    fun clampsHitsToValidAttemptRange() {
+        assertEquals(0, TrainingStats.accuracyPercent(-3, 10))
+        assertEquals(100, TrainingStats.accuracyPercent(15, 10))
+    }
+}
+""", encoding="utf-8")
+
+
 
 
 
@@ -660,7 +701,7 @@ stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + training
         text(c, headshotRate.toInt().toString() + "%", 174f, 480f, 7.0f, red, true)
         slider(c, 88f, 496f, 206f, headshotRate)
         text(c, "0%  —  100%", 88f, 514f, 6.3f, muted)
-        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)
+        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses + " • " + TrainingStats.accuracyPercent(trainingHits, attempts) + "%" else "Treino de alvo fictício • 0%", 88f, 533f, 6.0f, muted)
         text(c, "SENSIBILIDADE DO TREINO", 88f, 540f, 6.8f, white, true)
         text(c, intensity.toInt().toString() + "%", 174f, 540f, 6.8f, red, true)
         slider(c, 88f, 554f, 206f, intensity)
@@ -931,22 +972,39 @@ for old, new in esp_layout_replacements:
 main_activity.write_text(main_source, encoding="utf-8")
 print("ESP preview layout corrected: preview card and all demo marks fit within y=610dp.")
 
-# Bump the app version so Android can install this reviewed build over v1.2.11.
+# Release metadata is the single source of truth for Android and the visible panel label.
+release_file = Path("release.properties")
+if not release_file.is_file():
+    raise SystemExit("Release validation failed: release.properties is missing.")
+release_values = {}
+for line in release_file.read_text(encoding="utf-8").splitlines():
+    line = line.strip()
+    if line and not line.startswith("#") and "=" in line:
+        key, value = line.split("=", 1)
+        release_values[key.strip()] = value.strip()
+release_version = release_values.get("versionName", "")
+release_code_text = release_values.get("versionCode", "")
+if not release_version or not release_code_text.isdigit():
+    raise SystemExit("Release validation failed: versionName/versionCode are invalid.")
+release_code = int(release_code_text)
+if not release_version.startswith("1.2.") or release_code < 28:
+    raise SystemExit("Release validation failed: expected a new 1.2.x release with versionCode >= 28.")
+
 app_gradle = ROOT.parents[5] / "build.gradle"
 app_gradle_text = app_gradle.read_text(encoding="utf-8")
 if app_gradle_text.count("versionCode 23") != 1 or app_gradle_text.count("versionName '1.2.11'") != 1:
-    raise SystemExit("Version bump aborted: expected v1.2.11 / versionCode 23 exactly once.")
-app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 27", 1)
-app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.15'", 1)
+    raise SystemExit("Version bump aborted: expected source archive v1.2.11 / code 23 exactly once.")
+app_gradle_text = app_gradle_text.replace("versionCode 23", f"versionCode {release_code}", 1)
+app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", f"versionName '{release_version}'", 1)
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
 old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
-new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.15", 24f, 57f, 9f, muted)'
+new_version_label = f'text(c, "PREMIUM PANEL  •  {release_version}", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")
 main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
-print("App version bumped to 1.2.15 (versionCode 27); unique monotonic version for Android update.")
+print(f"App version bumped to {release_version} (versionCode {release_code}); release.properties is authoritative.")
 
 
 # Fail the build if the safe visual/training controls lose their wiring.
@@ -954,10 +1012,10 @@ print("App version bumped to 1.2.15 (versionCode 27); unique monotonic version f
 main_source = main_activity.read_text(encoding="utf-8")
 service_source = target.read_text(encoding="utf-8")
 app_gradle_text = (ROOT.parents[5] / "build.gradle").read_text(encoding="utf-8")
-if "versionCode 27" not in app_gradle_text or "versionName '1.2.15'" not in app_gradle_text:
-    raise SystemExit("Post-patch validation failed: APK Gradle version is not 1.2.15 / code 27.")
-if 'text(c, "PREMIUM PANEL  •  1.2.15", 24f, 57f, 9f, muted)' not in main_source:
-    raise SystemExit("Post-patch validation failed: visible panel version label is not 1.2.15.")
+if f"versionCode {release_code}" not in app_gradle_text or f"versionName '{release_version}'" not in app_gradle_text:
+    raise SystemExit("Post-patch validation failed: APK Gradle version does not match release.properties.")
+if new_version_label not in main_source:
+    raise SystemExit("Post-patch validation failed: visible panel version label does not match release.properties.")
 if 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' not in main_source or 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' not in main_source:
     raise SystemExit("Post-patch validation failed: AIM cards exceed the 610dp content viewport.")
 if 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' in main_source or 'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)' in main_source:
@@ -976,6 +1034,7 @@ required_main_markers = {
     "FOV thickness persistence": '"fov_thickness" to prefs.getFloat',
     "training sensitivity input": '"aim_training_sensitivity"',
     "training level selector": "setChestTrainingLevel(selected)",
+    "training accuracy percentage": "TrainingStats.accuracyPercent(trainingHits, attempts)",
     "fictional target radius": "trainingTargetRadius()",
     "settings callback persistence": "visualSettings.forEach { (key, value) -> edit.putFloat(key, value) }",
 }
