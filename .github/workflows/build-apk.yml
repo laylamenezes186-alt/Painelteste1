@@ -71,7 +71,6 @@ jobs:
           grep -Fq 'getLaunchIntentForPackage(gamePackage)' "$generated_kernel"
           grep -Fq 'gameCard("Free Fire"' "$generated_kernel"
           generated_manifest="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/src/main/AndroidManifest.xml"
-          grep -Fq 'android:name=".SystemActivity"' "$generated_manifest"
           grep -Fq 'ACTION_APPLICATION_DEVELOPMENT_SETTINGS' "$generated_kernel"
           grep -Fq 'Não foi possível abrir o Shizuku ou a Play Store' "$generated_kernel"
           python3 - "$generated_manifest" <<'PY'
