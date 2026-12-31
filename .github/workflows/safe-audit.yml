@@ -35,14 +35,22 @@ jobs:
           cat audit-report/files.txt
 
       - name: Inspect Android security configuration
+        shell: bash
         run: |
           set +e
-          find build-src -name AndroidManifest.xml -print > audit-report/manifests.txt
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
+          app_dir="$project_dir/app"
+          find "$app_dir/src/main" -name AndroidManifest.xml -print > audit-report/manifests.txt
           while IFS= read -r manifest; do
             echo "===== $manifest =====" >> audit-report/manifest-review.txt
-            grep -nE 'uses-permission|android:exported|usesCleartextTraffic|debuggable|allowBackup|SYSTEM_ALERT_WINDOW' "$manifest" >> audit-report/manifest-review.txt
+            cat "$manifest" >> audit-report/manifest-review.txt
           done < audit-report/manifests.txt
-          cat audit-report/manifest-review.txt || true
+          cp "$app_dir/build.gradle" audit-report/app-build.gradle.txt
+          find "$app_dir/src/main" -type f | sort > audit-report/source-inventory.txt
+          grep -RniE 'AndroidKeyStore|KeyGenParameterSpec|PlayIntegrity|IntegrityManager|usesCleartextTraffic|setJavaScriptEnabled|DexClassLoader|Runtime\.getRuntime\(\)\.exec|ProcessBuilder|/proc/.*/mem|ptrace|Memory\.read|Memory\.write' "$app_dir/src/main" > audit-report/security-pattern-review.txt 2>/dev/null
+          echo "Manifesto, configuração Gradle, inventário e padrões estáticos salvos no relatório."
+          cat audit-report/manifest-review.txt
+          cat audit-report/security-pattern-review.txt || true
 
       - name: Run Android lint and unit tests
         id: android_tests
@@ -57,6 +65,9 @@ jobs:
           echo "Projeto Gradle: $project_dir" | tee audit-report/test-status.txt
           cd "$project_dir"
           gradle --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest 2>&1 | tee "$GITHUB_WORKSPACE/audit-report/gradle-tests.log"
+          if [ -f app/build/reports/lint-results-debug.html ]; then
+            cp app/build/reports/lint-results-debug.html "$GITHUB_WORKSPACE/audit-report/"
+          fi
 
       - name: Upload audit report
         if: always()
