@@ -946,7 +946,7 @@ new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.15", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")
 main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
-print("App version bumped to 1.2.14 (versionCode 27); unique monotonic version for Android update.")
+print("App version bumped to 1.2.15 (versionCode 27); unique monotonic version for Android update.")
 
 
 # Fail the build if the safe visual/training controls lose their wiring.
