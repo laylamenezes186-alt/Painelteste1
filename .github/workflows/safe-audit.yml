@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
-          app_gradle="$project_dir/build.gradle"
+          app_gradle="$project_dir/app/build.gradle"
           main_source="$project_dir/app/src/main/java/com/example/painel/MainActivity.kt"
           grep -Fq "versionCode 27" "$app_gradle"
           grep -Fq "versionName '1.2.15'" "$app_gradle"
