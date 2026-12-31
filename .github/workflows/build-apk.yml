@@ -73,14 +73,14 @@ jobs:
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -F "package: name='com.example.painel' versionCode='26' versionName='1.2.14'" <<< "$BADGING"
+          grep -F "package: name='com.example.painel' versionCode='27' versionName='1.2.15'" <<< "$BADGING"
           grep -F "application-debuggable" <<< "$BADGING"
-          echo "APK metadata verified: package, version 1.2.14, versionCode 26, debug build."
+          echo "APK metadata verified: package, version 1.2.15, versionCode 27, debug build."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NOVARYX-AURORA-v1.2.14-debug-apk
+          name: NOVARYX-AURORA-v1.2.15-debug-apk
           path: build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
