@@ -617,7 +617,7 @@ stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + training
         text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)
         text(c, "SENSIBILIDADE DO TREINO", 88f, 558f, 6.8f, white, true)
         text(c, intensity.toInt().toString() + "%", 174f, 558f, 6.8f, red, true)
-        slider(c, 88f, 574f, 206f, intensity)""
+        slider(c, 88f, 574f, 206f, intensity)"""
 main_source = main_source[:stats_start] + stats_code + main_source[stats_end:]
 
 old_preview = """            p.color = if (flag("visual_assist")) red else muted
