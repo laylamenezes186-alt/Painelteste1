@@ -1456,8 +1456,12 @@ class SystemActivity : Activity() {
             addView(KernelUi.label("O Shizuku permite que apps compatíveis solicitem APIs de nível ADB. Autorize somente aplicativos confiáveis. O serviço pode precisar ser iniciado novamente após reiniciar o telefone.", 12f, KernelUi.muted))
             addView(KernelUi.button("ABRIR / INSTALAR SHIZUKU") {
                 val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
-                if (launch != null) startActivity(launch)
-                else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")))
+                try {
+                    if (launch != null) startActivity(launch)
+                    else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")))
+                } catch (_: Exception) {
+                    Toast.makeText(this@SystemActivity, "Não foi possível abrir o Shizuku ou a Play Store. Abra manualmente e tente novamente.", Toast.LENGTH_LONG).show()
+                }
             }, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 10 })
         }
         content.addView(shizuku, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
@@ -1505,6 +1509,14 @@ ET.SubElement(application, "activity", {
     android_ns + "exported": "false",
     android_ns + "screenOrientation": "landscape"
 })
+# SystemActivity is opened from HomeActivity; it must be declared or Android
+# throws ActivityNotFoundException and closes the app when the user taps Sistema.
+if application.find("activity[@android:name='.SystemActivity']", {"android": "http://schemas.android.com/apk/res/android"}) is None:
+    ET.SubElement(application, "activity", {
+        android_ns + "name": ".SystemActivity",
+        android_ns + "exported": "false",
+        android_ns + "screenOrientation": "landscape"
+    })
 ET.indent(tree, space="    ")
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 print("07 Kernel login and home screens installed as launcher activities.")
