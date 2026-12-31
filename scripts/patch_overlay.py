@@ -511,7 +511,7 @@ main_source = main_source.replace(helper_anchor, helper_code, 1)
 
 if main_source.count("if (sqrt(dx * dx + dy * dy) <= 20f) {") != 1:
     raise SystemExit("Visual patch: training hit radius mismatch.")
-main_source = main_source.replace("if (sqrt(dx * dx + dy * dy) <= 20f) {", "if (sqrt(dx * dx + dy * dy) <= (8f + headshotRate * 0.12f)) {", 1)
+main_source = main_source.replace("if (sqrt(dx * dx + dy * dy) <= 20f) {", "if (sqrt(dx * dx + dy * dy) <= (8f + headshotRate * 0.08f + intensity * 0.04f)) {", 1)
 
 # Editable ESP palette, stroke, and four line alignments in the local sample scene.
 esp_start = main_source.index("    private fun drawEsp(c: Canvas) {")
@@ -614,7 +614,10 @@ stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + training
         text(c, headshotRate.toInt().toString() + "%", 174f, 480f, 7.0f, red, true)
         slider(c, 88f, 496f, 206f, headshotRate)
         text(c, "0%  —  100%", 88f, 514f, 6.3f, muted)
-        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)"""
+        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)
+        text(c, "SENSIBILIDADE DO TREINO", 88f, 558f, 6.8f, white, true)
+        text(c, intensity.toInt().toString() + "%", 174f, 558f, 6.8f, red, true)
+        slider(c, 88f, 574f, 206f, intensity)""
 main_source = main_source[:stats_start] + stats_code + main_source[stats_end:]
 
 old_preview = """            p.color = if (flag("visual_assist")) red else muted
@@ -643,6 +646,12 @@ touch_anchor = """                if (page == 3 && x in 230f..370f && y in 493f.
 """
 touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f && y in 486f..506f) {
                     sliderTarget = "headshot_rate"
+                    dragging = true
+                    updateSlider(x)
+                    return true
+                }
+                if (page == 3 && x in 88f..206f && y in 564f..586f) {
+                    sliderTarget = "aim_training_sensitivity"
                     dragging = true
                     updateSlider(x)
                     return true
@@ -715,13 +724,13 @@ old_limits = """        val left = when (sliderTarget) {
 """
 new_limits = """        val left = when (sliderTarget) {
             "intensity" -> 122f
-            "headshot_rate", "chest_rate" -> 88f
+            "headshot_rate", "chest_rate", "aim_training_sensitivity" -> 88f
             "esp_thickness" -> 122f
             else -> 234f
         }
         val right = when (sliderTarget) {
             "intensity" -> 362f
-            "headshot_rate", "chest_rate" -> 206f
+            "headshot_rate", "chest_rate", "aim_training_sensitivity" -> 206f
             "esp_thickness" -> 362f
             else -> 360f
         }
@@ -741,6 +750,7 @@ new_update = """        when (sliderTarget) {
             "fov_radius" -> fovRadius = percent * 3.6f
             "headshot_rate" -> headshotRate = percent
             "chest_rate" -> chestRate = percent
+            "aim_training_sensitivity" -> intensity = percent
             "esp_thickness" -> visualSettings["esp_thickness"] = 1f + percent * 0.05f
             "fov_thickness" -> visualSettings["fov_thickness"] = 1f + percent * 0.05f
             else -> intensity = percent
