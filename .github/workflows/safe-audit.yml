@@ -70,7 +70,7 @@ jobs:
             echo "- targetSdk 36"
           } | tee audit-report/android-16-toolchain-checks.txt
 
-      - name: Verify v1.2.15 version and training card viewport
+      - name: Verify v1.2.16 release metadata, training accuracy and card viewport
         shell: bash
         run: |
           set -euo pipefail
