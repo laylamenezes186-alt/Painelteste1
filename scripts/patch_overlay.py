@@ -311,3 +311,54 @@ service_source = service_source.replace(
 target.write_text(service_source, encoding="utf-8")
 print("Accessible click action added to draggable title.")
 
+
+
+# Correct the remaining actionable Lint findings and keep collapse sizing responsive.
+service_source = target.read_text(encoding="utf-8")
+old_title = '            text = "VEXYRON  •  FLUTUANTE"'
+if service_source.count(old_title) != 1:
+    raise SystemExit("Patch abortado: texto do título flutuante não encontrado exatamente uma vez.")
+service_source = service_source.replace(old_title, "            text = getString(R.string.overlay_floating_title)", 1)
+
+show_overlay_marker = "    @Suppress(\"DEPRECATION\")\\n    private fun showOverlay() {"
+if service_source.count(show_overlay_marker) != 1:
+    raise SystemExit("Patch abortado: método showOverlay não encontrado exatamente uma vez.")
+service_source = service_source.replace(
+    show_overlay_marker,
+    '    @android.annotation.SuppressLint("ClickableViewAccessibility")\\n' + show_overlay_marker,
+    1
+)
+
+old_collapse_height = '                params.height = dp(if (expanded) 660 else 48)'
+if service_source.count(old_collapse_height) != 1:
+    raise SystemExit("Patch abortado: altura do botão recolher não encontrada exatamente uma vez.")
+service_source = service_source.replace(
+    old_collapse_height,
+    '                params.height = dp(if (expanded) expandedContentHeightDp + 48 else 48)',
+    1
+)
+target.write_text(service_source, encoding="utf-8")
+
+values_dir = ROOT.parents[3] / "res" / "values"
+values_dir.mkdir(parents=True, exist_ok=True)
+strings_path = values_dir / "strings.xml"
+if strings_path.exists():
+    strings_xml = strings_path.read_text(encoding="utf-8")
+    if 'name="overlay_floating_title"' in strings_xml:
+        raise SystemExit("Patch abortado: recurso overlay_floating_title já existe; revisar antes de sobrescrever.")
+    if "</resources>" not in strings_xml:
+        raise SystemExit("Patch abortado: strings.xml existente não possui fechamento resources.")
+    strings_xml = strings_xml.replace(
+        "</resources>",
+        '    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>\\n</resources>',
+        1
+    )
+else:
+    strings_xml = '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>
+</resources>
+'''
+strings_path.write_text(strings_xml, encoding="utf-8")
+print("Lint follow-up applied: title moved to Android resources and drag accessibility explicitly handled.")
+print("Responsive collapse height now follows the available screen height.")
