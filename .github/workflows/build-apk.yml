@@ -74,6 +74,17 @@ jobs:
           grep -Fq 'android:name=".SystemActivity"' "$generated_manifest"
           grep -Fq 'ACTION_APPLICATION_DEVELOPMENT_SETTINGS' "$generated_kernel"
           grep -Fq 'Não foi possível abrir o Shizuku ou a Play Store' "$generated_kernel"
+          python3 - "$generated_manifest" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          entries = [a for a in root.findall("./application/activity") if a.get(android + "name") == ".SystemActivity"]
+          assert len(entries) == 1, f"SystemActivity precisa estar declarada exatamente uma vez; encontradas: {len(entries)}"
+          assert entries[0].get(android + "exported") == "false"
+          print("Manifesto aprovado: SystemActivity declarada uma única vez e não exportada.")
+          PY
+          grep -Fq 'SystemActivity::class.java' "$generated_kernel"
           echo "Juiz conferiu o rótulo 07, sobreposição, Free Fire oficial e registro da tela Sistema/depuração."
           project="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11"
           app_gradle="$project/app/build.gradle"
