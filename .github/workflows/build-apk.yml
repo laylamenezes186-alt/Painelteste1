@@ -57,7 +57,9 @@ jobs:
         run: |
           set -euo pipefail
           set -euo pipefail
-          source release.properties
+          versionName="$(sed -n 's/^versionName=//p' release.properties | tail -n1)"
+          versionCode="$(sed -n 's/^versionCode=//p' release.properties | tail -n1)"
+          [[ -n "$versionName" && "$versionCode" =~ ^[0-9]+$ ]]
           python3 -m py_compile scripts/patch_overlay.py
           mkdir -p build-src
           unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
