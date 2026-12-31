@@ -362,3 +362,14 @@ else:
 strings_path.write_text(strings_xml, encoding="utf-8")
 print("Lint follow-up applied: title moved to Android resources and drag accessibility explicitly handled.")
 print("Responsive collapse height now follows the available screen height.")
+
+
+# Let Android use its default unspecified orientation; the explicit attribute itself
+# triggers Lint's discouraged-orientation check even when set to "unspecified".
+manifest_path = ROOT.parents[3] / "AndroidManifest.xml"
+manifest = manifest_path.read_text(encoding="utf-8")
+orientation_attr = '            android:screenOrientation="unspecified">'
+if manifest.count(orientation_attr) != 1:
+    raise SystemExit("Patch abortado: atributo screenOrientation não encontrado exatamente uma vez.")
+manifest_path.write_text(manifest.replace(orientation_attr, "        >", 1), encoding="utf-8")
+print("Removed redundant screenOrientation attribute; Android default remains flexible.")
