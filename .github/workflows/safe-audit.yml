@@ -34,6 +34,9 @@ jobs:
           echo "Arquivos encontrados:"
           cat audit-report/files.txt
 
+      - name: Apply the same safe patch used by APK builds
+        run: python3 scripts/patch_overlay.py
+
       - name: Inspect Android security configuration
         shell: bash
         run: |
