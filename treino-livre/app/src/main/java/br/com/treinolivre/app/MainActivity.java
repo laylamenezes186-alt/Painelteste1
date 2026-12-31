@@ -233,6 +233,26 @@ public class MainActivity extends Activity {
         area.bottomMargin = dp(10); content.addView(target, area);
         Button reset = button("Zerar pontuação e reiniciar alvo");
         content.addView(reset); reset.setOnClickListener(v -> target.resetTraining());
+        space(content, 12);
+        TextView legitTitle = text("AIMBOT LEGIT — SIMULADOR OFFLINE", 17, Color.rgb(90,230,180));
+        legitTitle.setTypeface(null, Typeface.BOLD); content.addView(legitTitle);
+        content.addView(text("Este modo não mira nem dispara dentro do Free Fire. Ele simula um treino assistido, ajustando somente o alvo de prática.", 12, Color.LTGRAY));
+        int savedIntensity = prefs.getInt("aim_training_intensity", 50);
+        TextView intensityValue = text("Intensidade do treino: " + savedIntensity + "%", 14, Color.WHITE);
+        content.addView(intensityValue);
+        SeekBar intensityBar = new SeekBar(this);
+        intensityBar.setMax(100); intensityBar.setProgress(savedIntensity);
+        content.addView(intensityBar, new LinearLayout.LayoutParams(-1, dp(42)));
+        target.setTrainingIntensity(savedIntensity);
+        intensityBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int progress, boolean fromUser) {
+                intensityValue.setText("Intensidade do treino: " + progress + "%");
+                prefs.edit().putInt("aim_training_intensity", progress).apply();
+                target.setTrainingIntensity(progress);
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) {}
+        });
         space(content, 8);
         TextView sensTitle = text("CALIBRADOR DE SENSIBILIDADE", 17, Color.rgb(90,230,180));
         sensTitle.setTypeface(null, Typeface.BOLD); content.addView(sensTitle);
