@@ -1076,6 +1076,8 @@ required_main_markers = {
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
     "ESP health control": '"esp_health"',
+    "ESP health preview": 'if (flag("esp_health")) {',
+    "ESP health preference": 'this["esp_health"] = prefs.getBoolean("esp_health", true)',
     "ESP distance control": '"esp_distance"',
     "ESP name control": '"esp_name"',
     "ESP color persistence": '"esp_color" to prefs.getFloat',
