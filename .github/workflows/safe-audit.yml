@@ -77,11 +77,12 @@ jobs:
           project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
           app_gradle="$project_dir/app/build.gradle"
           main_source="$project_dir/app/src/main/java/com/example/painel/MainActivity.kt"
-          grep -Fxq "versionCode=31" release.properties
-          grep -Fxq "versionName=1.0.1" release.properties
-          grep -Fq "versionCode 31" "$app_gradle"
-          grep -Fq "versionName '1.0.1'" "$app_gradle"
-          grep -Fq '07 TEAM  •  1.0.1' "$main_source"
+          source release.properties
+          grep -Fxq "versionCode=$versionCode" release.properties
+          grep -Fxq "versionName=$versionName" release.properties
+          grep -Fq "versionCode $versionCode" "$app_gradle"
+          grep -Fq "versionName '$versionName'" "$app_gradle"
+          grep -Fq "07 TEAM  •  $versionName" "$main_source"
           grep -Fq 'TrainingStats.accuracyPercent(trainingHits, attempts)' "$main_source"
           grep -Fq 'TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts))' "$main_source"
           grep -Fq 'classifiesAccuracyAtEveryBoundary' "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
@@ -93,7 +94,7 @@ jobs:
             echo "Cartão de treino ainda ultrapassa o limite de 610dp."
             exit 1
           fi
-          echo "Versão 1.2.18 / código 30, precisão do treino e limites dos cartões validados." | tee audit-report/version-and-layout-checks.txt
+          echo "Versão $versionName / código $versionCode, precisão do treino e limites dos cartões validados." | tee audit-report/version-and-layout-checks.txt
 
       - name: Inspect Android security configuration
         shell: bash
