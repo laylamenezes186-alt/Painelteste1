@@ -298,7 +298,6 @@ internal object TrainingStats {
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-
 class TrainingStatsTest {
     @Test
     fun emptyOrInvalidAttemptsReturnZero() {
@@ -597,8 +596,7 @@ main_source = main_source.replace(
     "    private val flags = initialFlags.toMutableMap()\n    private val visualSettings = initialVisualSettings.toMutableMap()\n", 1)
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
-    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
-helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
+    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
 helper_code = helper_anchor + """    private fun setFlag(key: String) {
         flags[key] = !flag(key)
         saveState()
@@ -897,8 +895,7 @@ new_update = """        when (sliderTarget) {
 """
 if main_source.count(old_update) != 1:
     raise SystemExit("Visual patch: slider value mapping mismatch.")
-main_source = main_source.replace(old_update, new_update, 1)
-main_source = main_source.replace(
+main_source = main_source.replace(old_update, new_update, 1)main_source = main_source.replace(
     "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap())",
     "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap(), visualSettings.toMap())", 1)
 main_activity.write_text(main_source, encoding="utf-8")
@@ -1119,3 +1116,82 @@ if present_forbidden:
     raise SystemExit("Safety validation failed; forbidden implementation marker found: " + ", ".join(present_forbidden))
 
 print("Post-patch validation passed: 07 Team branding, ESP/FOV/training demo controls, preference wiring, official launcher, and standalone-overlay safety markers.")
+
+# Normalize persisted visual settings at both load and edit boundaries.
+# This prevents malformed or legacy preference values from escaping the UI ranges.
+visual_helper = ROOT / "VisualSetting.kt"
+visual_helper.write_text("""package com.example.painel
+
+internal object VisualSetting {
+    fun normalize(key: String, value: Float): Float {
+        if (!value.isFinite()) return defaultValue(key)
+        return when (key) {
+            "esp_color", "fov_color" -> value.toInt().coerceIn(0, 7).toFloat()
+            "esp_thickness", "fov_thickness" -> value.coerceIn(1f, 6f)
+            "esp_position" -> value.toInt().coerceIn(0, 3).toFloat()
+            else -> value
+        }
+    }
+
+    private fun defaultValue(key: String): Float = when (key) {
+        "esp_color" -> 0f
+        "fov_color" -> 2f
+        "esp_thickness", "fov_thickness" -> 2f
+        "esp_position" -> 0f
+        else -> 0f
+    }
+}
+""", encoding="utf-8")
+
+main_source = main_activity.read_text(encoding="utf-8")
+old_state = "    private val visualSettings = initialVisualSettings.toMutableMap()"
+new_state = "    private val visualSettings = initialVisualSettings.mapValues { (key, value) -> VisualSetting.normalize(key, value) }.toMutableMap()"
+if main_source.count(old_state) != 1:
+    raise SystemExit("Visual settings hardening aborted: initial state anchor mismatch.")
+main_source = main_source.replace(old_state, new_state, 1)
+old_set = "        visualSettings[key] = value"
+new_set = "        visualSettings[key] = VisualSetting.normalize(key, value)"
+if main_source.count(old_set) != 1:
+    raise SystemExit("Visual settings hardening aborted: update anchor mismatch.")
+main_source = main_source.replace(old_set, new_set, 1)
+main_activity.write_text(main_source, encoding="utf-8")
+
+(test_dir / "VisualSettingTest.kt").write_text("""package com.example.painel
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class VisualSettingTest {
+    @Test
+    fun colorIndexesStayInsideTheEightColorPalette() {
+        assertEquals(0f, VisualSetting.normalize("esp_color", -5f), 0.001f)
+        assertEquals(7f, VisualSetting.normalize("esp_color", 99f), 0.001f)
+        assertEquals(0f, VisualSetting.normalize("fov_color", 0f), 0.001f)
+        assertEquals(7f, VisualSetting.normalize("fov_color", 7f), 0.001f)
+    }
+
+    @Test
+    fun strokeThicknessStaysInsideTheSupportedRange() {
+        assertEquals(1f, VisualSetting.normalize("esp_thickness", -1f), 0.001f)
+        assertEquals(6f, VisualSetting.normalize("esp_thickness", 99f), 0.001f)
+        assertEquals(2f, VisualSetting.normalize("fov_thickness", 2f), 0.001f)
+    }
+
+    @Test
+    fun linePositionStaysInsideFourLayouts() {
+        assertEquals(0f, VisualSetting.normalize("esp_position", -1f), 0.001f)
+        assertEquals(3f, VisualSetting.normalize("esp_position", 8f), 0.001f)
+    }
+
+    @Test
+    fun nonFiniteValuesUseSafeDefaults() {
+        assertEquals(0f, VisualSetting.normalize("esp_color", Float.NaN), 0.001f)
+        assertEquals(2f, VisualSetting.normalize("fov_color", Float.POSITIVE_INFINITY), 0.001f)
+        assertEquals(2f, VisualSetting.normalize("esp_thickness", Float.NEGATIVE_INFINITY), 0.001f)
+    }
+}
+""", encoding="utf-8")
+
+if "VisualSetting.normalize(key, value)" not in main_source:
+    raise SystemExit("Visual settings hardening failed post-check.")
+print("Visual settings hardening applied: persisted and edited values are normalized, with unit tests for bounds and non-finite values.")
