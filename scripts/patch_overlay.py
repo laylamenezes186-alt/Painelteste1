@@ -595,14 +595,13 @@ main_source = main_source.replace(
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
-helper_anchor = "    private fun flag(key: String) = flags[key] == true
-    private fun setFlag(key: String) {
+helper_anchor = "    private fun flag(key: String) = flags[key] == true\\n"
+helper_code = helper_anchor + """    private fun setFlag(key: String) {
         flags[key] = !flag(key)
         saveState()
         invalidate()
     }
-"
-helper_code = helper_anchor + """    private fun visual(key: String, fallback: Float) = visualSettings[key] ?: fallback
+    private fun visual(key: String, fallback: Float) = visualSettings[key] ?: fallback
     private fun paletteColor(index: Float): Int = when (index.toInt()) {
         0 -> 0xFFE53945.toInt()
         1 -> 0xFFFFD54F.toInt()
