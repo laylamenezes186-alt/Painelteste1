@@ -88,6 +88,10 @@ jobs:
           grep -Fq 'classifiesAccuracyAtEveryBoundary' "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
           test -s "$project_dir/app/src/main/java/com/example/painel/TrainingStats.kt"
           test -s "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
+          test -s "$project_dir/app/src/main/java/com/example/painel/VisualSetting.kt"
+          test -s "$project_dir/app/src/test/java/com/example/painel/VisualSettingTest.kt"
+          grep -Fq 'VisualSetting.normalize(key, value)' "$main_source"
+          grep -Fq 'nonFiniteValuesUseSafeDefaults' "$project_dir/app/src/test/java/com/example/painel/VisualSettingTest.kt"
           grep -Fq 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' "$main_source"
           grep -Fq 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' "$main_source"
           if grep -Fq 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' "$main_source" || grep -Fq 'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)' "$main_source"; then
