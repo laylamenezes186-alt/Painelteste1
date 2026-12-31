@@ -236,6 +236,34 @@ class OverlaySizingTest {
 ''', encoding="utf-8")
 print("Responsive sizing helper and unit tests added.")
 
+# Keep the local training level discrete and bounded (0..4), with executable tests.
+(ROOT / "TrainingLevel.kt").write_text("""package com.example.painel
+
+internal object TrainingLevel {
+    fun clamp(level: Int): Int = level.coerceIn(0, 4)
+}
+""", encoding="utf-8")
+(test_dir / "TrainingLevelTest.kt").write_text("""package com.example.painel
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TrainingLevelTest {
+    @Test
+    fun clampsValuesToTheSupportedFiveLevels() {
+        assertEquals(0, TrainingLevel.clamp(-1))
+        assertEquals(0, TrainingLevel.clamp(0))
+        assertEquals(1, TrainingLevel.clamp(1))
+        assertEquals(2, TrainingLevel.clamp(2))
+        assertEquals(3, TrainingLevel.clamp(3))
+        assertEquals(4, TrainingLevel.clamp(4))
+        assertEquals(4, TrainingLevel.clamp(5))
+        assertEquals(4, TrainingLevel.clamp(100))
+    }
+}
+""", encoding="utf-8")
+
+
 
 
 
@@ -504,6 +532,11 @@ helper_code = helper_anchor + """    private fun visual(key: String, fallback: F
         saveState()
         invalidate()
     }
+    private fun setChestTrainingLevel(level: Int) {
+        chestRate = TrainingLevel.clamp(level).toFloat()
+        saveState()
+        invalidate()
+    }
 """
 if main_source.count(helper_anchor) != 1:
     raise SystemExit("Visual patch: PanelView helper anchor mismatch.")
@@ -615,9 +648,15 @@ stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + training
         slider(c, 88f, 496f, 206f, headshotRate)
         text(c, "0%  —  100%", 88f, 514f, 6.3f, muted)
         text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)
-        text(c, "SENSIBILIDADE DO TREINO", 88f, 558f, 6.8f, white, true)
-        text(c, intensity.toInt().toString() + "%", 174f, 558f, 6.8f, red, true)
-        slider(c, 88f, 574f, 206f, intensity)"""
+        text(c, "SENSIBILIDADE DO TREINO", 88f, 540f, 6.8f, white, true)
+        text(c, intensity.toInt().toString() + "%", 174f, 540f, 6.8f, red, true)
+        slider(c, 88f, 554f, 206f, intensity)
+        text(c, "NÍVEL DO TREINO (0–4)", 88f, 578f, 6.8f, white, true)
+        (0..4).forEach { level ->
+            val left = 88f + level * 24f
+            round(c, left, 584f, left + 20f, 606f, if (TrainingLevel.clamp(chestRate.toInt()) == level) red else line, 6f)
+            centered(c, level.toString(), left + 10f, 599f, 7f, white, true)
+        }"""
 main_source = main_source[:stats_start] + stats_code + main_source[stats_end:]
 
 old_preview = """            p.color = if (flag("visual_assist")) red else muted
@@ -650,10 +689,15 @@ touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f &
                     updateSlider(x)
                     return true
                 }
-                if (page == 3 && x in 88f..206f && y in 564f..586f) {
+                if (page == 3 && x in 88f..206f && y in 544f..566f) {
                     sliderTarget = "aim_training_sensitivity"
                     dragging = true
                     updateSlider(x)
+                    return true
+                }
+                if (page == 3 && x in 88f..206f && y in 582f..608f) {
+                    val selected = (((x - 88f) / 24f).toInt()).coerceIn(0, 4)
+                    setChestTrainingLevel(selected)
                     return true
                 }
                 if (page == 2 && y in 398f..422f && x in 140f..355f) {
