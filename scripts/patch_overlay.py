@@ -7,14 +7,17 @@ source = target.read_text(encoding="utf-8")
 old_width = """        val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()
         val widthDp = (screenWidthDp - 20).coerceIn(280, 400)
 """
-new_width = """        val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
+new_width = ""
+old_view_marker = """        val view = PanelView("""
+new_view_marker = """        val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
         // Nunca cria uma janela mais larga que a área disponível, inclusive em telas compactas.
         val widthDp = (screenWidthDp - 16).coerceAtLeast(1).coerceAtMost(400)
         val maxHorizontalOffsetDp = ((screenWidthDp - widthDp) / 2).coerceAtLeast(0)
         val screenHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
         val expandedContentHeightDp = (screenHeightDp - 96).coerceAtLeast(160).coerceAtMost(610)
         val compactContentHeightDp = (expandedContentHeightDp - 50).coerceAtLeast(120)
-"""
+
+        val view = PanelView("""
 old_drag = """                        params.x = originX + (event.rawX - startX).toInt()
                         params.y = (originY + (event.rawY - startY).toInt()).coerceAtLeast(0)
 """
@@ -53,6 +56,7 @@ if source.count(old_drag) != 1:
     raise SystemExit("Patch abortado: trecho de arraste não encontrado exatamente uma vez.")
 
 source = (source.replace(old_width, new_width, 1)
+          .replace(old_view_marker, new_view_marker, 1)
           .replace(old_drag, new_drag, 1)
           .replace(old_compact, new_compact, 1)
           .replace(old_view_height, new_view_height, 1)
