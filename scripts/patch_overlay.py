@@ -241,6 +241,8 @@ print("Responsive sizing helper and unit tests added.")
 
 internal object TrainingLevel {
     fun clamp(level: Int): Int = level.coerceIn(0, 4)
+
+    fun targetRadius(level: Int): Float = (14f - clamp(level) * 2f).coerceAtLeast(6f)
 }
 """, encoding="utf-8")
 (test_dir / "TrainingLevelTest.kt").write_text("""package com.example.painel
@@ -259,6 +261,16 @@ class TrainingLevelTest {
         assertEquals(4, TrainingLevel.clamp(4))
         assertEquals(4, TrainingLevel.clamp(5))
         assertEquals(4, TrainingLevel.clamp(100))
+    }
+
+    @Test
+    fun higherTrainingLevelMakesTheFictionalTargetSmaller() {
+        assertEquals(14f, TrainingLevel.targetRadius(0), 0.001f)
+        assertEquals(12f, TrainingLevel.targetRadius(1), 0.001f)
+        assertEquals(10f, TrainingLevel.targetRadius(2), 0.001f)
+        assertEquals(8f, TrainingLevel.targetRadius(3), 0.001f)
+        assertEquals(6f, TrainingLevel.targetRadius(4), 0.001f)
+        assertEquals(6f, TrainingLevel.targetRadius(99), 0.001f)
     }
 }
 """, encoding="utf-8")
@@ -537,6 +549,7 @@ helper_code = helper_anchor + """    private fun visual(key: String, fallback: F
         saveState()
         invalidate()
     }
+    private fun trainingTargetRadius(): Float = TrainingLevel.targetRadius(chestRate.toInt())
 """
 if main_source.count(helper_anchor) != 1:
     raise SystemExit("Visual patch: PanelView helper anchor mismatch.")
@@ -544,7 +557,7 @@ main_source = main_source.replace(helper_anchor, helper_code, 1)
 
 if main_source.count("if (sqrt(dx * dx + dy * dy) <= 20f) {") != 1:
     raise SystemExit("Visual patch: training hit radius mismatch.")
-main_source = main_source.replace("if (sqrt(dx * dx + dy * dy) <= 20f) {", "if (sqrt(dx * dx + dy * dy) <= (8f + headshotRate * 0.08f + intensity * 0.04f)) {", 1)
+main_source = main_source.replace("if (sqrt(dx * dx + dy * dy) <= 20f) {", "if (sqrt(dx * dx + dy * dy) <= (trainingTargetRadius() + 1f + headshotRate * 0.02f + intensity * 0.01f)) {", 1)
 
 # Editable ESP palette, stroke, and four line alignments in the local sample scene.
 esp_start = main_source.index("    private fun drawEsp(c: Canvas) {")
@@ -808,3 +821,67 @@ main_source = main_source.replace(
     "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap(), visualSettings.toMap())", 1)
 main_activity.write_text(main_source, encoding="utf-8")
 print("Added local training percentage, FOV color/thickness, ESP color/thickness/position, and persistent settings.")
+
+// Final review fixes for the local 0..4 training control and preview behavior.
+main_source = main_activity.read_text(encoding="utf-8")
+migration_anchor = """        if (prefs.getInt("panel_schema_version", 0) < 10) {
+            prefs.edit()
+                .putFloat("fov_radius", 360f)
+                .putInt("panel_schema_version", 10)
+                .apply()
+        }
+"""
+migration = migration_anchor + """        if (prefs.getInt("panel_schema_version", 0) < 11) {
+            val storedChestLevel = prefs.getFloat("chest_rate", 2f)
+            val normalizedChestLevel = if (storedChestLevel in 0f..4f) {
+                TrainingLevel.clamp(storedChestLevel.toInt()).toFloat()
+            } else {
+                2f
+            }
+            prefs.edit()
+                .putFloat("chest_rate", normalizedChestLevel)
+                .putInt("panel_schema_version", 11)
+                .apply()
+        }
+"""
+if main_source.count(migration_anchor) != 1:
+    raise SystemExit("Final review: schema migration anchor mismatch.")
+main_source = main_source.replace(migration_anchor, migration, 1)
+if main_source.count('initialChestRate = prefs.getFloat("chest_rate", 45f),') != 1:
+    raise SystemExit("Final review: Activity chest default mismatch.")
+main_source = main_source.replace('initialChestRate = prefs.getFloat("chest_rate", 45f),',
+                                  'initialChestRate = prefs.getFloat("chest_rate", 2f),', 1)
+if main_source.count('private var chestRate = initialChestRate.coerceIn(0f, 100f)') != 1:
+    raise SystemExit("Final review: PanelView chest state mismatch.")
+main_source = main_source.replace('private var chestRate = initialChestRate.coerceIn(0f, 100f)',
+                                  'private var chestRate = TrainingLevel.clamp(initialChestRate.toInt()).toFloat()', 1)
+# The visual-assist switch must visibly affect only the local FOV preview.
+if main_source.count('p.color = paletteColor(visual("fov_color", 2f))') != 1:
+    raise SystemExit("Final review: local FOV preview color anchor mismatch.")
+main_source = main_source.replace('p.color = paletteColor(visual("fov_color", 2f))',
+                                  'p.color = if (flag("visual_assist")) red else paletteColor(visual("fov_color", 2f))', 1)
+# The level changes only the radius of the fictional offline training target.
+if main_source.count('c.drawCircle(trainingTargetX, trainingTargetY, 12f, p)') != 1:
+    raise SystemExit("Final review: fictional target draw anchor mismatch.")
+main_source = main_source.replace('c.drawCircle(trainingTargetX, trainingTargetY, 12f, p)',
+                                  'c.drawCircle(trainingTargetX, trainingTargetY, trainingTargetRadius(), p)', 1)
+# Extend the two AIM cards to contain the controls that are drawn below y=540.
+for old, new in [
+    ('round(c, 78f, 292f, 216f, 540f, 0xFF111116.toInt(), 13f)',
+     'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)'),
+    ('round(c, 224f, 292f, 370f, 540f, 0xFF111116.toInt(), 13f)',
+     'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)')
+]:
+    if main_source.count(old) != 1:
+        raise SystemExit("Final review: AIM card boundary mismatch.")
+    main_source = main_source.replace(old, new, 1)
+main_activity.write_text(main_source, encoding="utf-8")
+
+service_source = target.read_text(encoding="utf-8")
+if service_source.count('initialChestRate = prefs.getFloat("chest_rate", 45f),') != 1:
+    raise SystemExit("Final review: Service chest default mismatch.")
+service_source = service_source.replace('initialChestRate = prefs.getFloat("chest_rate", 45f),',
+                                        'initialChestRate = prefs.getFloat("chest_rate", 2f),', 1)
+target.write_text(service_source, encoding="utf-8")
+print("Final review fixes applied: migrate chest level to 0..4, apply level to the fictional target radius, show visual-assist preview, and contain AIM controls within their cards.")
+
