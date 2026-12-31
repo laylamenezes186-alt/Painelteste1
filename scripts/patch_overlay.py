@@ -936,17 +936,17 @@ app_gradle = ROOT.parents[5] / "build.gradle"
 app_gradle_text = app_gradle.read_text(encoding="utf-8")
 if app_gradle_text.count("versionCode 23") != 1 or app_gradle_text.count("versionName '1.2.11'") != 1:
     raise SystemExit("Version bump aborted: expected v1.2.11 / versionCode 23 exactly once.")
-app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 25", 1)
-app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.13'", 1)
+app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 26", 1)
+app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.14'", 1)
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
 old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
-new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.13", 24f, 57f, 9f, muted)'
+new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.14", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")
 main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
-print("App version bumped to 1.2.13 (versionCode 25) for an in-place Android update.")
+print("App version bumped to 1.2.14 (versionCode 26); unique monotonic version for Android update.")
 
 
 # Fail the build if the safe visual/training controls lose their wiring.
