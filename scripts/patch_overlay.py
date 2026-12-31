@@ -533,11 +533,14 @@ if main_source.count(old_cb) != 1:
 main_source = main_source.replace(old_cb, "onStateChanged = { enabled, intensity, fovRadius, headshotRate, chestRate, flags, visualSettings ->", 1)
 flags_anchor = """        val initialFlags = flagKeys.associateWith { key ->
             prefs.getBoolean(key, key == "hide_info")
+        }
+"""
+flags_extra = """        val initialFlags = flagKeys.associateWith { key ->
+            prefs.getBoolean(key, key == "hide_info")
         }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
         }
-"""
-flags_extra = flags_anchor + """        val initialVisualSettings = mapOf(
+        val initialVisualSettings = mapOf(
             "esp_color" to prefs.getFloat("esp_color", 0f),
             "esp_thickness" to prefs.getFloat("esp_thickness", 2f),
             "esp_position" to prefs.getFloat("esp_position", 0f),
