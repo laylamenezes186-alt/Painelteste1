@@ -12,6 +12,8 @@ new_width = """        val screenWidthDp = (resources.displayMetrics.widthPixels
         val widthDp = (screenWidthDp - 16).coerceAtLeast(1).coerceAtMost(400)
         val maxHorizontalOffsetDp = ((screenWidthDp - widthDp) / 2).coerceAtLeast(0)
         val screenHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        val expandedContentHeightDp = (screenHeightDp - 96).coerceAtLeast(160).coerceAtMost(610)
+        val compactContentHeightDp = (expandedContentHeightDp - 50).coerceAtLeast(120)
 """
 old_drag = """                        params.x = originX + (event.rawX - startX).toInt()
                         params.y = (originY + (event.rawY - startY).toInt()).coerceAtLeast(0)
