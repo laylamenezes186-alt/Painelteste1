@@ -953,6 +953,11 @@ print("App version bumped to 1.2.14 (versionCode 26); unique monotonic version f
 # These assertions validate the generated source after every patch application.
 main_source = main_activity.read_text(encoding="utf-8")
 service_source = target.read_text(encoding="utf-8")
+app_gradle_text = (ROOT.parents[5] / "build.gradle").read_text(encoding="utf-8")
+if "versionCode 26" not in app_gradle_text or "versionName '1.2.14'" not in app_gradle_text:
+    raise SystemExit("Post-patch validation failed: APK Gradle version is not 1.2.14 / code 26.")
+if 'text(c, "PREMIUM PANEL  •  1.2.14", 24f, 57f, 9f, muted)' not in main_source:
+    raise SystemExit("Post-patch validation failed: visible panel version label is not 1.2.14.")
 required_main_markers = {
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
