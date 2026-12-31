@@ -6,6 +6,7 @@ on:
     paths:
       - 'VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip'
       - '.github/workflows/build-apk.yml'
+      - 'scripts/patch_overlay.py'
 
 permissions:
   contents: read
@@ -43,6 +44,9 @@ jobs:
           sed -n '1,160p' build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/build.gradle
           echo "=== App Gradle configuration ==="
           sed -n '1,180p' build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/build.gradle
+
+      - name: Apply responsive overlay fixes
+        run: python3 scripts/patch_overlay.py
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v6
