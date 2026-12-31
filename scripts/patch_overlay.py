@@ -913,3 +913,54 @@ main_activity.write_text(main_source.replace(old_version_label, new_version_labe
 print("App version bumped to 1.2.12 (versionCode 24) for an in-place Android update.")
 
 
+# Fail the build if the safe visual/training controls lose their wiring.
+# These assertions validate the generated source after every patch application.
+main_source = main_activity.read_text(encoding="utf-8")
+service_source = target.read_text(encoding="utf-8")
+required_main_markers = {
+    "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
+    "ESP line control": '"esp_line"',
+    "ESP box control": '"esp_box"',
+    "ESP distance control": '"esp_distance"',
+    "ESP name control": '"esp_name"',
+    "ESP color persistence": '"esp_color" to prefs.getFloat',
+    "ESP thickness persistence": '"esp_thickness" to prefs.getFloat',
+    "ESP position persistence": '"esp_position" to prefs.getFloat',
+    "FOV color persistence": '"fov_color" to prefs.getFloat',
+    "FOV thickness persistence": '"fov_thickness" to prefs.getFloat',
+    "training sensitivity input": '"aim_training_sensitivity"',
+    "training level selector": "setChestTrainingLevel(selected)",
+    "fictional target radius": "trainingTargetRadius()",
+    "settings callback persistence": "visualSettings.forEach { (key, value) -> edit.putFloat(key, value) }",
+}
+missing = [label for label, marker in required_main_markers.items() if marker not in main_source]
+if missing:
+    raise SystemExit("Post-patch validation failed; missing UI wiring: " + ", ".join(missing))
+
+if "initialVisualSettings = initialVisualSettings" not in main_source:
+    raise SystemExit("Post-patch validation failed: Activity visual settings are not passed to PanelView.")
+if "initialVisualSettings = initialVisualSettings" not in service_source:
+    raise SystemExit("Post-patch validation failed: overlay service visual settings are not passed to PanelView.")
+if "onStateChanged = { enabled, intensity, fov, headshot, chest, updatedFlags, visualSettings ->" not in service_source:
+    raise SystemExit("Post-patch validation failed: overlay service callback does not include visual settings.")
+if "getLaunchIntentForPackage(freeFirePackage)" not in service_source:
+    raise SystemExit("Post-patch validation failed: official game launcher intent is missing.")
+
+# Reject implementation primitives associated with injection, process memory access,
+# or dynamic code loading. The app remains a standalone companion overlay.
+forbidden_markers = (
+    "DexClassLoader",
+    "InMemoryDexClassLoader",
+    "ptrace(",
+    "/proc/self/mem",
+    "Memory.write",
+    "Memory.read",
+    "Runtime.getRuntime().exec",
+    "ProcessBuilder(",
+)
+combined_source = main_source + "\\n" + service_source
+present_forbidden = [marker for marker in forbidden_markers if marker in combined_source]
+if present_forbidden:
+    raise SystemExit("Safety validation failed; forbidden implementation marker found: " + ", ".join(present_forbidden))
+
+print("Post-patch validation passed: ESP/FOV/training controls, preference wiring, official launcher, and standalone-overlay safety markers.")
