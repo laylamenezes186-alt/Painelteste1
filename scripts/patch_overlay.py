@@ -284,6 +284,14 @@ internal object TrainingStats {
         val safeHits = hits.coerceIn(0, attempts)
         return ((safeHits.toLong() * 100L) / attempts.toLong()).toInt()
     }
+
+    fun accuracyLabel(percent: Int): String = when (percent.coerceIn(0, 100)) {
+        in 90..100 -> "EXCELENTE"
+        in 75..89 -> "MUITO BOM"
+        in 60..74 -> "BOM"
+        in 40..59 -> "EM EVOLUÇÃO"
+        else -> "INICIANTE"
+    }
 }
 """, encoding="utf-8")
 (test_dir / "TrainingStatsTest.kt").write_text("""package com.example.painel
@@ -311,6 +319,20 @@ class TrainingStatsTest {
     fun clampsHitsToValidAttemptRange() {
         assertEquals(0, TrainingStats.accuracyPercent(-3, 10))
         assertEquals(100, TrainingStats.accuracyPercent(15, 10))
+    }
+
+    @Test
+    fun classifiesAccuracyAtEveryBoundary() {
+        assertEquals("INICIANTE", TrainingStats.accuracyLabel(-1))
+        assertEquals("INICIANTE", TrainingStats.accuracyLabel(39))
+        assertEquals("EM EVOLUÇÃO", TrainingStats.accuracyLabel(40))
+        assertEquals("EM EVOLUÇÃO", TrainingStats.accuracyLabel(59))
+        assertEquals("BOM", TrainingStats.accuracyLabel(60))
+        assertEquals("BOM", TrainingStats.accuracyLabel(74))
+        assertEquals("MUITO BOM", TrainingStats.accuracyLabel(75))
+        assertEquals("MUITO BOM", TrainingStats.accuracyLabel(89))
+        assertEquals("EXCELENTE", TrainingStats.accuracyLabel(90))
+        assertEquals("EXCELENTE", TrainingStats.accuracyLabel(101))
     }
 }
 """, encoding="utf-8")
@@ -701,7 +723,7 @@ stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + training
         text(c, headshotRate.toInt().toString() + "%", 174f, 480f, 7.0f, red, true)
         slider(c, 88f, 496f, 206f, headshotRate)
         text(c, "0%  —  100%", 88f, 514f, 6.3f, muted)
-        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses + " • " + TrainingStats.accuracyPercent(trainingHits, attempts) + "%" else "Treino de alvo fictício • 0%", 88f, 533f, 6.0f, muted)
+        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses + " • " + TrainingStats.accuracyPercent(trainingHits, attempts) + "% • " + TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts)) else "Treino de alvo fictício • 0% • INICIANTE", 88f, 533f, 6.0f, muted)
         text(c, "SENSIBILIDADE DO TREINO", 88f, 540f, 6.8f, white, true)
         text(c, intensity.toInt().toString() + "%", 174f, 540f, 6.8f, red, true)
         slider(c, 88f, 554f, 206f, intensity)
@@ -1035,6 +1057,7 @@ required_main_markers = {
     "training sensitivity input": '"aim_training_sensitivity"',
     "training level selector": "setChestTrainingLevel(selected)",
     "training accuracy percentage": "TrainingStats.accuracyPercent(trainingHits, attempts)",
+    "training performance classification": "TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts))",
     "fictional target radius": "trainingTargetRadius()",
     "settings callback persistence": "visualSettings.forEach { (key, value) -> edit.putFloat(key, value) }",
 }
