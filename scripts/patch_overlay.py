@@ -69,6 +69,10 @@ old_window_height = """            dp(widthDp), dp(660), type,
 new_window_height = """            dp(widthDp), dp(expandedContentHeightDp + 48), type,
 """
 
+if source.count(old_start_guard) != 1:
+    raise SystemExit("Patch abortado: proteção de ciclo de vida não encontrada exatamente uma vez.")
+if source.count(old_add_guard) != 1:
+    raise SystemExit("Patch abortado: validação final da permissão não encontrada exatamente uma vez.")
 if source.count(old_compact) != 1:
     raise SystemExit("Patch abortado: trecho de altura compacta não encontrado exatamente uma vez.")
 if source.count(old_view_height) != 1:
