@@ -148,4 +148,30 @@ icon_path.write_text('''<?xml version="1.0" encoding="utf-8"?>
 
 print("App hardening applied: backup exclusions and launcher icon.")
 
+# minSdk is 23, so overlay-permission and immutable-PendingIntent guards are unconditional.
+main_activity = ROOT / "MainActivity.kt"
+main_source = main_activity.read_text(encoding="utf-8")
+main_source = main_source.replace(
+    "Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)",
+    "!Settings.canDrawOverlays(this)"
+)
+main_source = main_source.replace(
+    "Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)",
+    "Settings.canDrawOverlays(this)"
+)
+main_activity.write_text(main_source, encoding="utf-8")
+
+service_source = target.read_text(encoding="utf-8")
+service_source = service_source.replace(
+    "Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)",
+    "!Settings.canDrawOverlays(this)"
+)
+service_source = service_source.replace(
+    "PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)",
+    "PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE"
+)
+target.write_text(service_source, encoding="utf-8")
+print("Removed SDK checks already guaranteed by minSdk 23.")
+
+
 print("Overlay patch applied: responsive width and bounded drag.")
