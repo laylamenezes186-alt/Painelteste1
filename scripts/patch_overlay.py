@@ -406,3 +406,16 @@ app_gradle_text = app_gradle_text.replace("targetSdk 35", "targetSdk 36", 1)
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 print("Android API 36 migration applied: AGP 8.9.1, Gradle 8.11.1 (official SHA-256 pinned), compileSdk 36, targetSdk 36.")
+
+
+# Keep the AIM training hit area below the "hide demo target" toggle.
+# The old rectangles overlapped from y=473..492, so taps on the lower part
+# of that toggle were incorrectly consumed by the training area.
+main_activity = ROOT / "MainActivity.kt"
+main_source = main_activity.read_text(encoding="utf-8")
+old_training_hitbox = "if (page == 3 && x in 230f..370f && y in 473f..550f) {"
+new_training_hitbox = "if (page == 3 && x in 230f..370f && y in 493f..550f) {"
+if main_source.count(old_training_hitbox) != 1:
+    raise SystemExit("Patch abortado: área antiga de toque do treino AIM não encontrada exatamente uma vez.")
+main_activity.write_text(main_source.replace(old_training_hitbox, new_training_hitbox, 1), encoding="utf-8")
+print("AIM interaction fix applied: training hitbox no longer overlaps the hide-target toggle.")
