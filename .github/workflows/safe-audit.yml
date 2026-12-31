@@ -2,7 +2,7 @@ name: Safe Android Audit
 
 on:
   push:
-    branches: [main]
+    branches: [main, 07-team]
   workflow_dispatch:
 
 permissions:
@@ -70,18 +70,18 @@ jobs:
             echo "- targetSdk 36"
           } | tee audit-report/android-16-toolchain-checks.txt
 
-      - name: Verify v1.2.18 release metadata, training accuracy and card viewport
+      - name: Verify 07 Team v1.0.1 release metadata, training accuracy and card viewport
         shell: bash
         run: |
           set -euo pipefail
           project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
           app_gradle="$project_dir/app/build.gradle"
           main_source="$project_dir/app/src/main/java/com/example/painel/MainActivity.kt"
-          grep -Fxq "versionCode=30" release.properties
-          grep -Fxq "versionName=1.2.18" release.properties
-          grep -Fq "versionCode 30" "$app_gradle"
-          grep -Fq "versionName '1.2.18'" "$app_gradle"
-          grep -Fq 'DARK TEAM  •  1.2.18' "$main_source"
+          grep -Fxq "versionCode=31" release.properties
+          grep -Fxq "versionName=1.0.1" release.properties
+          grep -Fq "versionCode 31" "$app_gradle"
+          grep -Fq "versionName '1.0.1'" "$app_gradle"
+          grep -Fq '07 TEAM  •  1.0.1' "$main_source"
           grep -Fq 'TrainingStats.accuracyPercent(trainingHits, attempts)' "$main_source"
           grep -Fq 'TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts))' "$main_source"
           grep -Fq 'classifiesAccuracyAtEveryBoundary' "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
