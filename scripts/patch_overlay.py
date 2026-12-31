@@ -24,11 +24,38 @@ new_drag = """                        params.x = (originX + (event.rawX - startX
                         params.y = (originY + (event.rawY - startY).toInt())
                             .coerceIn(0, maxVerticalOffset)
 """
+
+old_compact = """                        params.height = dp(if (updatedFlags["compact"] == true) 610 else 660)
+                        (root.getChildAt(1) as? PanelView)?.layoutParams = LinearLayout.LayoutParams(-1, dp(if (updatedFlags["compact"] == true) 560 else 610))
+"""
+new_compact = """                        val contentHeight = if (updatedFlags["compact"] == true) compactContentHeightDp else expandedContentHeightDp
+                        params.height = dp(contentHeight + 48)
+                        (root.getChildAt(1) as? PanelView)?.layoutParams = LinearLayout.LayoutParams(-1, dp(contentHeight))
+"""
+old_view_height = """        root.addView(view, LinearLayout.LayoutParams(-1, dp(610)))
+"""
+new_view_height = """        root.addView(view, LinearLayout.LayoutParams(-1, dp(expandedContentHeightDp)))
+"""
+old_window_height = """            dp(widthDp), dp(660), type,
+"""
+new_window_height = """            dp(widthDp), dp(expandedContentHeightDp + 48), type,
+"""
+
+if source.count(old_compact) != 1:
+    raise SystemExit("Patch abortado: trecho de altura compacta não encontrado exatamente uma vez.")
+if source.count(old_view_height) != 1:
+    raise SystemExit("Patch abortado: altura da área de conteúdo não encontrada exatamente uma vez.")
+if source.count(old_window_height) != 1:
+    raise SystemExit("Patch abortado: altura inicial da janela não encontrada exatamente uma vez.")
 if source.count(old_width) != 1:
     raise SystemExit("Patch abortado: trecho de cálculo da largura não encontrado exatamente uma vez.")
 if source.count(old_drag) != 1:
     raise SystemExit("Patch abortado: trecho de arraste não encontrado exatamente uma vez.")
 
-source = source.replace(old_width, new_width, 1).replace(old_drag, new_drag, 1)
+source = (source.replace(old_width, new_width, 1)
+          .replace(old_drag, new_drag, 1)
+          .replace(old_compact, new_compact, 1)
+          .replace(old_view_height, new_view_height, 1)
+          .replace(old_window_height, new_window_height, 1))
 target.write_text(source, encoding="utf-8")
 print("Overlay patch applied: responsive width and bounded drag.")
