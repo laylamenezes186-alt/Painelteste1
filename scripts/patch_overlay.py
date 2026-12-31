@@ -486,7 +486,7 @@ main_source = main_source.replace(
     "    private val flags = initialFlags.toMutableMap()\n    private val visualSettings = initialVisualSettings.toMutableMap()\n", 1)
 main_source = main_source.replace(
     "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
-    "    private var headshotRate = initialHeadshotRate.coerceIn(15f, 100f)", 1)
+    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)", 1)
 helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
 helper_code = helper_anchor + """    private fun visual(key: String, fallback: Float) = visualSettings[key] ?: fallback
     private fun paletteColor(index: Float): Int = when (index.toInt()) {
@@ -494,6 +494,9 @@ helper_code = helper_anchor + """    private fun visual(key: String, fallback: F
         1 -> 0xFFFFD54F.toInt()
         2 -> 0xFF40C4FF.toInt()
         3 -> 0xFF69F0AE.toInt()
+        4 -> 0xFF42A5F5.toInt()
+        5 -> 0xFFAB47BC.toInt()
+        6 -> 0xFFFF8A65.toInt()
         else -> 0xFFF4F4F5.toInt()
     }
     private fun setVisual(key: String, value: Float) {
@@ -521,14 +524,14 @@ esp_code = """    private fun drawEsp(c: Canvas) {
         toggleRow(c, "ESP DISTÂNCIA", "esp_distance", 306f, 122f)
         toggleRow(c, "ESP NOME", "esp_name", 348f, 122f)
         text(c, "COR", 112f, 414f, 7.5f, white, true)
-        (0..4).forEach { index ->
+        (0..7).forEach { index ->
             p.color = paletteColor(index.toFloat())
-            c.drawCircle(154f + index * 42f, 410f, 8f, p)
+            c.drawCircle(154f + index * 27f, 410f, 6f, p)
             if (visual("esp_color", 0f).toInt() == index) {
                 p.color = white
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 1.3f
-                c.drawCircle(154f + index * 42f, 410f, 11f, p)
+                c.drawCircle(154f + index * 27f, 410f, 8.5f, p)
                 p.style = Paint.Style.FILL
             }
         }
@@ -567,9 +570,9 @@ esp_code = """    private fun drawEsp(c: Canvas) {
             c.drawRoundRect(RectF(216f, 582f, 270f, 642f), 5f, 5f, p)
             p.style = Paint.Style.FILL
         }
-        if (flag("esp_name") && !flag("hide_info")) text(c, "ALVO DEMO", 278f, 594f, 7f, white, true)
-        else if (flag("esp_name")) text(c, "NOME OCULTO", 278f, 594f, 7f, muted, true)
-        if (flag("esp_distance")) text(c, "12 m (fictício)", 278f, 610f, 7f, muted)
+        if (flag("esp_name") && !flag("hide_info")) text(c, "ALVO DEMO", 278f, 594f, 7f, white, false)
+        else if (flag("esp_name")) text(c, "NOME OCULTO", 278f, 594f, 7f, white, false)
+        if (flag("esp_distance")) text(c, "12 m (fictício)", 278f, 610f, 7f, white, false)
         if (!flag("esp_line") && !flag("esp_box") && !flag("esp_name") && !flag("esp_distance")) {
             centered(c, "Ative uma opção para ver a prévia", 243f, 610f, 7.5f, muted)
         }
@@ -585,14 +588,14 @@ fov_code = """        text(c, "FOV Radius • PRÉVIA LOCAL", 234f, 350f, 7.5f, 
         text(c, fovRadius.toInt().toString(), 342f, 350f, 7.5f, red, true)
         slider(c, 234f, 362f, 360f, fovRadius / 3.6f)
         text(c, "COR DO FOV", 234f, 390f, 7.2f, white)
-        (0..4).forEach { index ->
+        (0..7).forEach { index ->
             p.color = paletteColor(index.toFloat())
-            c.drawCircle(246f + index * 27f, 405f, 6f, p)
+            c.drawCircle(246f + index * 16f, 405f, 5f, p)
             if (visual("fov_color", 2f).toInt() == index) {
                 p.color = white
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 1f
-                c.drawCircle(246f + index * 27f, 405f, 8.5f, p)
+                c.drawCircle(246f + index * 16f, 405f, 7.5f, p)
                 p.style = Paint.Style.FILL
             }
         }
@@ -609,8 +612,8 @@ stats_end = main_source.index(stats_end_marker, stats_start) + len(stats_end_mar
 stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + trainingLastMs + " ms" else "Reação: --", 88f, 454f, 7.2f, white)
         text(c, "PRECISÃO DO TREINO", 88f, 480f, 7.0f, white, true)
         text(c, headshotRate.toInt().toString() + "%", 174f, 480f, 7.0f, red, true)
-        slider(c, 88f, 496f, 206f, ((headshotRate - 15f) / 85f) * 100f)
-        text(c, "15%  —  100%", 88f, 514f, 6.3f, muted)
+        slider(c, 88f, 496f, 206f, headshotRate)
+        text(c, "0%  —  100%", 88f, 514f, 6.3f, muted)
         text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)"""
 main_source = main_source[:stats_start] + stats_code + main_source[stats_end:]
 
@@ -644,8 +647,8 @@ touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f &
                     updateSlider(x)
                     return true
                 }
-                if (page == 2 && y in 398f..422f && x in 130f..340f) {
-                    val selected = (((x - 154f) / 42f).roundToInt()).coerceIn(0, 4)
+                if (page == 2 && y in 398f..422f && x in 140f..355f) {
+                    val selected = (((x - 154f) / 27f).roundToInt()).coerceIn(0, 7)
                     setVisual("esp_color", selected.toFloat())
                     return true
                 }
@@ -660,8 +663,8 @@ touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f &
                     setVisual("esp_position", selected.toFloat())
                     return true
                 }
-                if (page == 3 && x in 234f..360f && y in 394f..416f) {
-                    val selected = (((x - 246f) / 27f).roundToInt()).coerceIn(0, 4)
+                if (page == 3 && x in 238f..365f && y in 394f..416f) {
+                    val selected = (((x - 246f) / 16f).roundToInt()).coerceIn(0, 7)
                     setVisual("fov_color", selected.toFloat())
                     return true
                 }
@@ -736,7 +739,7 @@ old_update = """        when (sliderTarget) {
 """
 new_update = """        when (sliderTarget) {
             "fov_radius" -> fovRadius = percent * 3.6f
-            "headshot_rate" -> headshotRate = 15f + percent * 0.85f
+            "headshot_rate" -> headshotRate = percent
             "chest_rate" -> chestRate = percent
             "esp_thickness" -> visualSettings["esp_thickness"] = 1f + percent * 0.05f
             "fov_thickness" -> visualSettings["fov_thickness"] = 1f + percent * 0.05f
