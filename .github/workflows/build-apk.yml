@@ -3,6 +3,7 @@ name: Build 07 TEAM APK
 on:
   workflow_dispatch:
   push:
+    branches: [07-team]
     paths:
       - 'VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip'
       - '.github/workflows/build-apk.yml'
@@ -94,7 +95,7 @@ jobs:
           test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\n' "$BADGING"
-          grep -F "package: name='com.example.painel' versionCode='31' versionName='1.0.1'" <<< "$BADGING"
+          grep -F "package: name='com.darkteam.seventeam' versionCode='31' versionName='1.0.1'" <<< "$BADGING"
           grep -F "application-debuggable" <<< "$BADGING"
           echo "APK metadata verified: package, version 1.0.1, versionCode 31, debug build."
 
