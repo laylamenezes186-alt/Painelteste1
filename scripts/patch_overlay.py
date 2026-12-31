@@ -94,7 +94,7 @@ source = (source.replace(old_width, new_width, 1)
 target.write_text(source, encoding="utf-8")
 
 # Harden app backup policy and provide an explicit launcher icon.
-manifest_path = ROOT.parents[3] / "AndroidManifest.xml"
+manifest_path = ROOT.parents[2] / "AndroidManifest.xml"
 manifest = manifest_path.read_text(encoding="utf-8")
 old_app = """    <application
         android:allowBackup="false"
@@ -109,7 +109,7 @@ if manifest.count(old_app) != 1:
     raise SystemExit("Patch abortado: bloco application do manifesto não encontrado exatamente uma vez.")
 manifest_path.write_text(manifest.replace(old_app, new_app, 1), encoding="utf-8")
 
-res_root = ROOT.parents[3] / "res"
+res_root = ROOT.parents[2] / "res"
 drawable_dir = res_root / "drawable"
 xml_dir = res_root / "xml"
 drawable_dir.mkdir(parents=True, exist_ok=True)
@@ -190,13 +190,13 @@ internal object OverlaySizing {
 }
 ''', encoding="utf-8")
 
-app_gradle = ROOT.parents[5] / "build.gradle"
+app_gradle = ROOT.parents[4] / "build.gradle"
 gradle_text = app_gradle.read_text(encoding="utf-8")
 if "testImplementation 'junit:junit:4.13.2'" not in gradle_text:
     gradle_text += "\n\ndependencies {\n    testImplementation 'junit:junit:4.13.2'\n}\n"
 app_gradle.write_text(gradle_text, encoding="utf-8")
 
-test_dir = ROOT.parents[4] / "test/java/com/example/painel"
+test_dir = ROOT.parents[3] / "test/java/com/example/painel"
 test_dir.mkdir(parents=True, exist_ok=True)
 (test_dir / "OverlaySizingTest.kt").write_text('''package com.example.painel
 
