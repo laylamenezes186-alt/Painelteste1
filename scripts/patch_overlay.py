@@ -320,12 +320,12 @@ if service_source.count(old_title) != 1:
     raise SystemExit("Patch abortado: texto do título flutuante não encontrado exatamente uma vez.")
 service_source = service_source.replace(old_title, "            text = getString(R.string.overlay_floating_title)", 1)
 
-show_overlay_marker = "    @Suppress(\"DEPRECATION\")\\n    private fun showOverlay() {"
+show_overlay_marker = "    @Suppress(\"DEPRECATION\")\n    private fun showOverlay() {"
 if service_source.count(show_overlay_marker) != 1:
     raise SystemExit("Patch abortado: método showOverlay não encontrado exatamente uma vez.")
 service_source = service_source.replace(
     show_overlay_marker,
-    '    @android.annotation.SuppressLint("ClickableViewAccessibility")\\n' + show_overlay_marker,
+    '    @android.annotation.SuppressLint("ClickableViewAccessibility")\n' + show_overlay_marker,
     1
 )
 
@@ -350,7 +350,7 @@ if strings_path.exists():
         raise SystemExit("Patch abortado: strings.xml existente não possui fechamento resources.")
     strings_xml = strings_xml.replace(
         "</resources>",
-        '    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>\\n</resources>',
+        '    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>\n</resources>',
         1
     )
 else:
