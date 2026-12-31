@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -30,8 +30,8 @@ jobs:
         run: |
           mkdir -p build-src audit-report
           unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
-          find build-src -maxdepth 4 -type f | sort > audit-report/files.txt
-          echo "Arquivos encontrados:" 
+          find build-src -maxdepth 5 -type f | sort > audit-report/files.txt
+          echo "Arquivos encontrados:"
           cat audit-report/files.txt
 
       - name: Inspect Android security configuration
@@ -46,13 +46,17 @@ jobs:
 
       - name: Run Android lint and unit tests
         id: android_tests
+        shell: bash
         run: |
-          if [ ! -f build-src/settings.gradle ] && [ ! -f build-src/settings.gradle.kts ]; then
-            echo "Gradle settings file not found at archive root." | tee audit-report/test-status.txt
+          set -o pipefail
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
+          if [ -z "$project_dir" ] || [ "$project_dir" = "." ]; then
+            echo "Gradle settings file not found in extracted project." | tee audit-report/test-status.txt
             exit 1
           fi
-          cd build-src
-          gradle --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest 2>&1 | tee ../audit-report/gradle-tests.log
+          echo "Projeto Gradle: $project_dir" | tee audit-report/test-status.txt
+          cd "$project_dir"
+          gradle --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest 2>&1 | tee "$GITHUB_WORKSPACE/audit-report/gradle-tests.log"
 
       - name: Upload audit report
         if: always()
