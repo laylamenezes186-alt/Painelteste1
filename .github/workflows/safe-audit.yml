@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -69,6 +69,24 @@ jobs:
             echo "- compileSdk 36"
             echo "- targetSdk 36"
           } | tee audit-report/android-16-toolchain-checks.txt
+
+      - name: Verify v1.2.15 version and training card viewport
+        shell: bash
+        run: |
+          set -euo pipefail
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
+          app_gradle="$project_dir/build.gradle"
+          main_source="$project_dir/app/src/main/java/com/example/painel/MainActivity.kt"
+          grep -Fq "versionCode 27" "$app_gradle"
+          grep -Fq "versionName '1.2.15'" "$app_gradle"
+          grep -Fq 'PREMIUM PANEL  •  1.2.15' "$main_source"
+          grep -Fq 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' "$main_source"
+          grep -Fq 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' "$main_source"
+          if grep -Fq 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' "$main_source" || grep -Fq 'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)' "$main_source"; then
+            echo "Cartão de treino ainda ultrapassa o limite de 610dp."
+            exit 1
+          fi
+          echo "Versão 1.2.15 / código 27 e limites dos cartões de treino validados." | tee audit-report/version-and-layout-checks.txt
 
       - name: Inspect Android security configuration
         shell: bash
