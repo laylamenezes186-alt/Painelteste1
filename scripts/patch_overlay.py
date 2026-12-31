@@ -294,3 +294,20 @@ target.write_text(service_source, encoding="utf-8")
 print("Lint fixes applied: flexible activity orientation and accessible touch handling.")
 
 print("Overlay patch applied: responsive width and bounded drag.")
+
+# Preserve accessibility semantics for the draggable title while retaining drag gestures.
+service_source = target.read_text(encoding="utf-8")
+touch_end = """        })
+        collapse.setOnClickListener {"""
+if service_source.count(touch_end) != 1:
+    raise SystemExit("Patch abortado: fim do gesto de arraste do título não encontrado exatamente uma vez.")
+service_source = service_source.replace(
+    touch_end,
+    """        })
+        title.setOnClickListener { /* A área também expõe a ação de clique para acessibilidade. */ }
+        collapse.setOnClickListener {""",
+    1
+)
+target.write_text(service_source, encoding="utf-8")
+print("Accessible click action added to draggable title.")
+
