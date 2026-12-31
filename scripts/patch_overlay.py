@@ -1287,7 +1287,7 @@ class LoginActivity : Activity() {
             setTextColor(KernelUi.white)
             textSize = 15f
             background = null
-            singleLine = true
+            setSingleLine(true)
             setPadding(8, 10, 8, 10)
             inputType = 0x00000081
             setText(prefs.getString("saved_key", "") ?: "")
