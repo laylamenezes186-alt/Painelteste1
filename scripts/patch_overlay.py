@@ -875,12 +875,12 @@ new_target_caption = 'text(c, if (flag("hide_demo_target")) "ALVO OCULTO" else "
 if main_source.count(old_target_caption) != 1:
     raise SystemExit("Final review: target caption anchor mismatch.")
 main_source = main_source.replace(old_target_caption, new_target_caption, 1)
-# Extend the two AIM cards to contain the controls that are drawn below y=540.
+# Keep both AIM cards inside the 610dp maximum content viewport.
 for old, new in [
     ('round(c, 78f, 292f, 216f, 540f, 0xFF111116.toInt(), 13f)',
-     'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)'),
+     'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)'),
     ('round(c, 224f, 292f, 370f, 540f, 0xFF111116.toInt(), 13f)',
-     'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)')
+     'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)')
 ]:
     if main_source.count(old) != 1:
         raise SystemExit("Final review: AIM card boundary mismatch.")
@@ -936,17 +936,17 @@ app_gradle = ROOT.parents[5] / "build.gradle"
 app_gradle_text = app_gradle.read_text(encoding="utf-8")
 if app_gradle_text.count("versionCode 23") != 1 or app_gradle_text.count("versionName '1.2.11'") != 1:
     raise SystemExit("Version bump aborted: expected v1.2.11 / versionCode 23 exactly once.")
-app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 26", 1)
-app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.14'", 1)
+app_gradle_text = app_gradle_text.replace("versionCode 23", "versionCode 27", 1)
+app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", "versionName '1.2.15'", 1)
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
 old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
-new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.14", 24f, 57f, 9f, muted)'
+new_version_label = 'text(c, "PREMIUM PANEL  •  1.2.15", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")
 main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
-print("App version bumped to 1.2.14 (versionCode 26); unique monotonic version for Android update.")
+print("App version bumped to 1.2.14 (versionCode 27); unique monotonic version for Android update.")
 
 
 # Fail the build if the safe visual/training controls lose their wiring.
@@ -958,6 +958,11 @@ if "versionCode 26" not in app_gradle_text or "versionName '1.2.14'" not in app_
     raise SystemExit("Post-patch validation failed: APK Gradle version is not 1.2.14 / code 26.")
 if 'text(c, "PREMIUM PANEL  •  1.2.14", 24f, 57f, 9f, muted)' not in main_source:
     raise SystemExit("Post-patch validation failed: visible panel version label is not 1.2.14.")
+if 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' not in main_source or 'round(c, 224f, 292f, 370f, 610f, 0xFF111116.toInt(), 13f)' not in main_source:
+    raise SystemExit("Post-patch validation failed: AIM cards exceed the 610dp content viewport.")
+if 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' in main_source or 'round(c, 224f, 292f, 370f, 620f, 0xFF111116.toInt(), 13f)' in main_source:
+    raise SystemExit("Post-patch validation failed: legacy oversized AIM card boundary remains.")
+
 required_main_markers = {
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
