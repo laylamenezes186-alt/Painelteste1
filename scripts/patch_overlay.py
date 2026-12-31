@@ -373,3 +373,36 @@ if manifest.count(orientation_attr) != 1:
     raise SystemExit("Patch abortado: atributo screenOrientation não encontrado exatamente uma vez.")
 manifest_path.write_text(manifest.replace(orientation_attr, "        >", 1), encoding="utf-8")
 print("Removed redundant screenOrientation attribute; Android default remains flexible.")
+
+
+# Migrate the Android build to API 36 using the minimum supported stable toolchain.
+project_root = ROOT.parents[6]
+root_gradle = project_root / "build.gradle"
+root_gradle_text = root_gradle.read_text(encoding="utf-8")
+old_agp = "id 'com.android.application' version '8.6.1' apply false"
+new_agp = "id 'com.android.application' version '8.9.1' apply false"
+if root_gradle_text.count(old_agp) != 1:
+    raise SystemExit("Migração abortada: versão original do Android Gradle Plugin não encontrada exatamente uma vez.")
+root_gradle.write_text(root_gradle_text.replace(old_agp, new_agp, 1), encoding="utf-8")
+
+wrapper_path = project_root / "gradle" / "wrapper" / "gradle-wrapper.properties"
+wrapper_text = wrapper_path.read_text(encoding="utf-8")
+old_distribution = r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-bin.zip"
+new_distribution = r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+old_checksum = "distributionSha256Sum=544c35d6bd849ae8a5ed0bcea39ba677dc40f49df7d1835561582da2009b961d"
+new_checksum = "distributionSha256Sum=f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6"
+if wrapper_text.count(old_distribution) != 1 or wrapper_text.count(old_checksum) != 1:
+    raise SystemExit("Migração abortada: configuração original ou checksum do Gradle Wrapper não confere.")
+wrapper_text = wrapper_text.replace(old_distribution, new_distribution, 1)
+wrapper_text = wrapper_text.replace(old_checksum, new_checksum, 1)
+wrapper_path.write_text(wrapper_text, encoding="utf-8")
+
+app_gradle = ROOT.parents[5] / "build.gradle"
+app_gradle_text = app_gradle.read_text(encoding="utf-8")
+if app_gradle_text.count("compileSdk 35") != 1 or app_gradle_text.count("targetSdk 35") != 1:
+    raise SystemExit("Migração abortada: compileSdk/targetSdk originais não encontrados exatamente uma vez.")
+app_gradle_text = app_gradle_text.replace("compileSdk 35", "compileSdk 36", 1)
+app_gradle_text = app_gradle_text.replace("targetSdk 35", "targetSdk 36", 1)
+app_gradle.write_text(app_gradle_text, encoding="utf-8")
+
+print("Android API 36 migration applied: AGP 8.9.1, Gradle 8.11.1 (official SHA-256 pinned), compileSdk 36, targetSdk 36.")
