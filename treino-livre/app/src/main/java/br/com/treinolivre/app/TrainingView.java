@@ -12,6 +12,8 @@ public class TrainingView extends View {
     private float x = 0.5f, y = 0.5f;
     private float vx = 0.20f, vy = 0.13f;
     private float speedScale = 1.0f;
+    private float targetRadiusDp = 22f;
+    private int trainingIntensity = 50;
     private long lastFrame;
     private int hits, misses, sensitivity = 50;
 
@@ -22,7 +24,18 @@ public class TrainingView extends View {
 
     public void setSensitivity(int value) {
         sensitivity = Math.max(0, Math.min(100, value));
-        speedScale = 0.55f + (sensitivity / 100.0f) * 1.45f;
+        updateDifficulty();
+    }
+
+    public void setTrainingIntensity(int value) {
+        trainingIntensity = Math.max(0, Math.min(100, value));
+        updateDifficulty();
+    }
+
+    private void updateDifficulty() {
+        speedScale = 0.35f + (sensitivity / 100.0f) * 0.95f
+                + (trainingIntensity / 100.0f) * 1.10f;
+        targetRadiusDp = 28f - (trainingIntensity / 100.0f) * 12f;
         invalidate();
     }
 
@@ -49,8 +62,8 @@ public class TrainingView extends View {
         int attempts = hits + misses;
         int accuracy = attempts == 0 ? 0 : Math.round(hits * 100f / attempts);
         canvas.drawText("Acertos: " + hits + "   Erros: " + misses + "   Precisão: " + accuracy + "%", dp(12), dp(22), paint);
-        canvas.drawText("Sensi geral: " + sensitivity + "/100", dp(12), dp(42), paint);
-        float radius = dp(22);
+        canvas.drawText("Sensi geral: " + sensitivity + "/100   Treino: " + trainingIntensity + "%", dp(12), dp(42), paint);
+        float radius = dp(targetRadiusDp);
         float cx = x * width;
         float cy = dp(70) + y * Math.max(dp(1), height-dp(82));
         paint.setColor(Color.rgb(35,183,143));
@@ -80,7 +93,8 @@ public class TrainingView extends View {
             float targetX = x * getWidth();
             float targetY = dp(70) + y * Math.max(dp(1), getHeight()-dp(82));
             float dx = event.getX()-targetX, dy = event.getY()-targetY;
-            if (dx*dx + dy*dy <= dp(28)*dp(28)) {
+            float hitRadius = dp(targetRadiusDp + 6f);
+            if (dx*dx + dy*dy <= hitRadius*hitRadius) {
                 hits++; vx *= 1.035f; vy *= 1.035f;
                 if (Math.abs(vx) > 0.55f) vx = Math.signum(vx)*0.55f;
                 if (Math.abs(vy) > 0.45f) vy = Math.signum(vy)*0.45f;
