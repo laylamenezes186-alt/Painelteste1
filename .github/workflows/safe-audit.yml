@@ -70,7 +70,7 @@ jobs:
             echo "- targetSdk 36"
           } | tee audit-report/android-16-toolchain-checks.txt
 
-      - name: Verify 07 Team v1.0.1 release metadata, training accuracy and card viewport
+      - name: Verify current 07 TEAM release metadata, training accuracy and card viewport
         shell: bash
         run: |
           set -euo pipefail
