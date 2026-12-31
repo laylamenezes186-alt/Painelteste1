@@ -1195,3 +1195,4 @@ class VisualSettingTest {
 if "VisualSetting.normalize(key, value)" not in main_source:
     raise SystemExit("Visual settings hardening failed post-check.")
 print("Visual settings hardening applied: persisted and edited values are normalized, with unit tests for bounds and non-finite values.")
+
