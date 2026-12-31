@@ -238,4 +238,59 @@ print("Responsive sizing helper and unit tests added.")
 
 
 
+
+# Resolve safe Lint findings without changing the panel's visual design.
+manifest_path = ROOT.parents[3] / "AndroidManifest.xml"
+manifest = manifest_path.read_text(encoding="utf-8")
+portrait = '            android:screenOrientation="portrait">'
+if manifest.count(portrait) != 1:
+    raise SystemExit("Patch abortado: orientação fixa da Activity não encontrada exatamente uma vez.")
+manifest_path.write_text(manifest.replace(portrait, '            android:screenOrientation="unspecified">', 1), encoding="utf-8")
+
+main_activity = ROOT / "MainActivity.kt"
+main_source = main_activity.read_text(encoding="utf-8")
+login_marker = "    private fun showLogin() {"
+if main_source.count(login_marker) != 1:
+    raise SystemExit("Patch abortado: método showLogin não encontrado exatamente uma vez.")
+main_source = main_source.replace(login_marker, '    @android.annotation.SuppressLint("SetTextI18n")\n' + login_marker, 1)
+
+panel_marker = "class PanelView("
+if main_source.count(panel_marker) != 1:
+    raise SystemExit("Patch abortado: declaração PanelView não encontrada exatamente uma vez.")
+main_source = main_source.replace(panel_marker, '@android.annotation.SuppressLint("ViewConstructor")\n' + panel_marker, 1)
+
+touch_marker = "    override fun onTouchEvent(event: MotionEvent): Boolean {"
+if main_source.count(touch_marker) != 1:
+    raise SystemExit("Patch abortado: onTouchEvent de PanelView não encontrado exatamente uma vez.")
+main_source = main_source.replace(
+    touch_marker,
+    '    override fun performClick(): Boolean {\n        super.performClick()\n        return true\n    }\n\n' + touch_marker,
+    1
+)
+up_marker = "            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {\n                dragging = false\n                return true\n            }"
+if main_source.count(up_marker) != 1:
+    raise SystemExit("Patch abortado: finalização do toque de PanelView não encontrada exatamente uma vez.")
+main_source = main_source.replace(
+    up_marker,
+    "            MotionEvent.ACTION_UP -> {\n                dragging = false\n                performClick()\n                return true\n            }\n            MotionEvent.ACTION_CANCEL -> {\n                dragging = false\n                return true\n            }",
+    1
+)
+main_activity.write_text(main_source, encoding="utf-8")
+
+service_source = target.read_text(encoding="utf-8")
+title_marker = '            gravity = Gravity.CENTER_VERTICAL\n        }\n        val collapse = actionButton("−")'
+if service_source.count(title_marker) != 1:
+    raise SystemExit("Patch abortado: configuração do título arrastável não encontrada exatamente uma vez.")
+service_source = service_source.replace(
+    title_marker,
+    '            gravity = Gravity.CENTER_VERTICAL\n            contentDescription = "Arrastar painel flutuante"\n            isClickable = true\n            isFocusable = true\n        }\n        val collapse = actionButton("−")',
+    1
+)
+drag_up = "                    MotionEvent.ACTION_UP -> return true"
+if service_source.count(drag_up) != 1:
+    raise SystemExit("Patch abortado: finalização do arraste do título não encontrada exatamente uma vez.")
+service_source = service_source.replace(drag_up, "                    MotionEvent.ACTION_UP -> { v.performClick(); return true }", 1)
+target.write_text(service_source, encoding="utf-8")
+print("Lint fixes applied: flexible activity orientation and accessible touch handling.")
+
 print("Overlay patch applied: responsive width and bounded drag.")
