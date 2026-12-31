@@ -419,3 +419,335 @@ if main_source.count(old_training_hitbox) != 1:
     raise SystemExit("Patch abortado: área antiga de toque do treino AIM não encontrada exatamente uma vez.")
 main_activity.write_text(main_source.replace(old_training_hitbox, new_training_hitbox, 1), encoding="utf-8")
 print("AIM interaction fix applied: training hitbox no longer overlaps the hide-target toggle.")
+
+
+# Add safe, configurable controls for the independent training preview.
+main_activity = ROOT / "MainActivity.kt"
+main_source = main_activity.read_text(encoding="utf-8")
+old_cb = "onStateChanged = { enabled, intensity, fovRadius, headshotRate, chestRate, flags ->"
+if main_source.count(old_cb) != 1:
+    raise SystemExit("Visual patch: Activity callback mismatch.")
+main_source = main_source.replace(old_cb, "onStateChanged = { enabled, intensity, fovRadius, headshotRate, chestRate, flags, visualSettings ->", 1)
+flags_anchor = """        val initialFlags = flagKeys.associateWith { key ->
+            prefs.getBoolean(key, key == "hide_info")
+        }
+"""
+flags_extra = flags_anchor + """        val initialVisualSettings = mapOf(
+            "esp_color" to prefs.getFloat("esp_color", 0f),
+            "esp_thickness" to prefs.getFloat("esp_thickness", 2f),
+            "esp_position" to prefs.getFloat("esp_position", 0f),
+            "fov_color" to prefs.getFloat("fov_color", 2f),
+            "fov_thickness" to prefs.getFloat("fov_thickness", 2f)
+        )
+"""
+if main_source.count(flags_anchor) != 1:
+    raise SystemExit("Visual patch: Activity preferences anchor mismatch.")
+main_source = main_source.replace(flags_anchor, flags_extra, 1)
+main_source = main_source.replace("            initialFlags = initialFlags,\n", "            initialFlags = initialFlags,\n            initialVisualSettings = initialVisualSettings,\n", 1)
+save_anchor = "                flags.forEach { (key, value) -> edit.putBoolean(key, value) }\n                edit.apply()\n"
+if main_source.count(save_anchor) != 1:
+    raise SystemExit("Visual patch: Activity save anchor mismatch.")
+main_source = main_source.replace(save_anchor, "                flags.forEach { (key, value) -> edit.putBoolean(key, value) }\n                visualSettings.forEach { (key, value) -> edit.putFloat(key, value) }\n                edit.apply()\n", 1)
+main_activity.write_text(main_source, encoding="utf-8")
+
+service_source = target.read_text(encoding="utf-8")
+old_service_cb = "onStateChanged = { enabled, intensity, fov, headshot, chest, updatedFlags ->"
+if service_source.count(old_service_cb) != 1:
+    raise SystemExit("Visual patch: service callback mismatch.")
+service_source = service_source.replace(old_service_cb, "onStateChanged = { enabled, intensity, fov, headshot, chest, updatedFlags, visualSettings ->", 1)
+service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }\n'
+service_flags_extra = service_flags_anchor + """        val initialVisualSettings = mapOf(
+            "esp_color" to prefs.getFloat("esp_color", 0f),
+            "esp_thickness" to prefs.getFloat("esp_thickness", 2f),
+            "esp_position" to prefs.getFloat("esp_position", 0f),
+            "fov_color" to prefs.getFloat("fov_color", 2f),
+            "fov_thickness" to prefs.getFloat("fov_thickness", 2f)
+        )
+"""
+if service_source.count(service_flags_anchor) != 1:
+    raise SystemExit("Visual patch: service preferences anchor mismatch.")
+service_source = service_source.replace(service_flags_anchor, service_flags_extra, 1)
+service_source = service_source.replace("            initialFlags = flags,\n", "            initialFlags = flags,\n            initialVisualSettings = initialVisualSettings,\n", 1)
+service_save_anchor = "                updatedFlags.forEach { (key, value) -> edit.putBoolean(key, value) }\n                edit.apply()\n"
+if service_source.count(service_save_anchor) != 1:
+    raise SystemExit("Visual patch: service save anchor mismatch.")
+service_source = service_source.replace(service_save_anchor, "                updatedFlags.forEach { (key, value) -> edit.putBoolean(key, value) }\n                visualSettings.forEach { (key, value) -> edit.putFloat(key, value) }\n                edit.apply()\n", 1)
+target.write_text(service_source, encoding="utf-8")
+
+main_source = main_activity.read_text(encoding="utf-8")
+main_source = main_source.replace(
+    "    initialFlags: Map<String, Boolean>,\n    displayRefreshRateHz: Int,",
+    "    initialFlags: Map<String, Boolean>,\n    initialVisualSettings: Map<String, Float>,\n    displayRefreshRateHz: Int,", 1)
+main_source = main_source.replace(
+    "private val onStateChanged: (Boolean, Float, Float, Float, Float, Map<String, Boolean>) -> Unit",
+    "private val onStateChanged: (Boolean, Float, Float, Float, Float, Map<String, Boolean>, Map<String, Float>) -> Unit", 1)
+main_source = main_source.replace(
+    "    private val flags = initialFlags.toMutableMap()\n",
+    "    private val flags = initialFlags.toMutableMap()\n    private val visualSettings = initialVisualSettings.toMutableMap()\n", 1)
+main_source = main_source.replace(
+    "    private var headshotRate = initialHeadshotRate.coerceIn(0f, 100f)",
+    "    private var headshotRate = initialHeadshotRate.coerceIn(15f, 100f)", 1)
+helper_anchor = "    private fun flag(key: String) = flags[key] == true\n"
+helper_code = helper_anchor + """    private fun visual(key: String, fallback: Float) = visualSettings[key] ?: fallback
+    private fun paletteColor(index: Float): Int = when (index.toInt()) {
+        0 -> 0xFFE53945.toInt()
+        1 -> 0xFFFFD54F.toInt()
+        2 -> 0xFF40C4FF.toInt()
+        3 -> 0xFF69F0AE.toInt()
+        else -> 0xFFF4F4F5.toInt()
+    }
+    private fun setVisual(key: String, value: Float) {
+        visualSettings[key] = value
+        saveState()
+        invalidate()
+    }
+"""
+if main_source.count(helper_anchor) != 1:
+    raise SystemExit("Visual patch: PanelView helper anchor mismatch.")
+main_source = main_source.replace(helper_anchor, helper_code, 1)
+
+if main_source.count("if (sqrt(dx * dx + dy * dy) <= 20f) {") != 1:
+    raise SystemExit("Visual patch: training hit radius mismatch.")
+main_source = main_source.replace("if (sqrt(dx * dx + dy * dy) <= 20f) {", "if (sqrt(dx * dx + dy * dy) <= (8f + headshotRate * 0.12f)) {", 1)
+
+# Editable ESP palette, stroke, and four line alignments in the local sample scene.
+esp_start = main_source.index("    private fun drawEsp(c: Canvas) {")
+esp_end = main_source.index("\n    private fun drawAim(c: Canvas) {", esp_start)
+esp_code = """    private fun drawEsp(c: Canvas) {
+        section(c, "ESP • DEMONSTRAÇÃO LOCAL", 108f, 180f)
+        round(c, 108f, 198f, 378f, 390f, card, 14f)
+        toggleRow(c, "ESP LINHA", "esp_line", 222f, 122f)
+        toggleRow(c, "ESP CAIXA", "esp_box", 264f, 122f)
+        toggleRow(c, "ESP DISTÂNCIA", "esp_distance", 306f, 122f)
+        toggleRow(c, "ESP NOME", "esp_name", 348f, 122f)
+        text(c, "COR", 112f, 414f, 7.5f, white, true)
+        (0..4).forEach { index ->
+            p.color = paletteColor(index.toFloat())
+            c.drawCircle(154f + index * 42f, 410f, 8f, p)
+            if (visual("esp_color", 0f).toInt() == index) {
+                p.color = white
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1.3f
+                c.drawCircle(154f + index * 42f, 410f, 11f, p)
+                p.style = Paint.Style.FILL
+            }
+        }
+        text(c, "ESPESSURA  " + visual("esp_thickness", 2f).toInt(), 112f, 445f, 7.5f, white)
+        slider(c, 122f, 462f, 362f, ((visual("esp_thickness", 2f) - 1f) / 5f) * 100f)
+        text(c, "POSIÇÃO DA LINHA", 112f, 488f, 7.5f, white, true)
+        val labels = listOf("BAIXO", "CENTRO", "LADO", "RETA")
+        val pos = visual("esp_position", 0f).toInt().coerceIn(0, 3)
+        labels.forEachIndexed { index, label ->
+            val left = 112f + index * 66f
+            round(c, left, 497f, left + 60f, 520f, if (pos == index) red else line, 6f)
+            centered(c, label, left + 30f, 512f, 6.2f, white, true)
+        }
+        section(c, "PRÉVIA AJUSTÁVEL • ALVO FICTÍCIO", 108f, 548f)
+        round(c, 108f, 558f, 378f, 650f, card, 12f)
+        if (flag("hide_demo_target")) {
+            centered(c, "ALVO DE TESTE OCULTO", 243f, 610f, 8f, muted)
+            return
+        }
+        val color = paletteColor(visual("esp_color", 0f))
+        val width = visual("esp_thickness", 2f).coerceIn(1f, 6f)
+        if (flag("esp_line")) {
+            p.color = color
+            p.strokeWidth = width
+            when (pos) {
+                0 -> c.drawLine(243f, 646f, 243f, 610f, p)
+                1 -> c.drawLine(243f, 625f, 243f, 585f, p)
+                2 -> c.drawLine(120f, 612f, 208f, 612f, p)
+                else -> c.drawLine(120f, 612f, 330f, 612f, p)
+            }
+        }
+        if (flag("esp_box")) {
+            p.color = color
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = width
+            c.drawRoundRect(RectF(216f, 582f, 270f, 642f), 5f, 5f, p)
+            p.style = Paint.Style.FILL
+        }
+        if (flag("esp_name") && !flag("hide_info")) text(c, "ALVO DEMO", 278f, 594f, 7f, white, true)
+        else if (flag("esp_name")) text(c, "NOME OCULTO", 278f, 594f, 7f, muted, true)
+        if (flag("esp_distance")) text(c, "12 m (fictício)", 278f, 610f, 7f, muted)
+        if (!flag("esp_line") && !flag("esp_box") && !flag("esp_name") && !flag("esp_distance")) {
+            centered(c, "Ative uma opção para ver a prévia", 243f, 610f, 7.5f, muted)
+        }
+    }
+"""
+main_source = main_source[:esp_start] + esp_code + main_source[esp_end:]
+
+# Replace the old FOV/contrast controls block without embedding Kotlin string interpolation.
+fov_start = main_source.index('        text(c, "FOV Radius • DEMO"')
+fov_end_marker = '        pill(c, 282f, 464f, flag("hide_demo_target"), "ON", "OFF")'
+fov_end = main_source.index(fov_end_marker, fov_start) + len(fov_end_marker)
+fov_code = """        text(c, "FOV Radius • PRÉVIA LOCAL", 234f, 350f, 7.5f, white)
+        text(c, fovRadius.toInt().toString(), 342f, 350f, 7.5f, red, true)
+        slider(c, 234f, 362f, 360f, fovRadius / 3.6f)
+        text(c, "COR DO FOV", 234f, 390f, 7.2f, white)
+        (0..4).forEach { index ->
+            p.color = paletteColor(index.toFloat())
+            c.drawCircle(246f + index * 27f, 405f, 6f, p)
+            if (visual("fov_color", 2f).toInt() == index) {
+                p.color = white
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 1f
+                c.drawCircle(246f + index * 27f, 405f, 8.5f, p)
+                p.style = Paint.Style.FILL
+            }
+        }
+        text(c, "ESPESSURA  " + visual("fov_thickness", 2f).toInt(), 234f, 430f, 7.2f, white)
+        slider(c, 234f, 442f, 360f, ((visual("fov_thickness", 2f) - 1f) / 5f) * 100f)
+        text(c, "Ocultar alvo de teste", 234f, 475f, 7.2f, white)
+        pill(c, 282f, 484f, flag("hide_demo_target"), "ON", "OFF")"""
+main_source = main_source[:fov_start] + fov_code + main_source[fov_end:]
+
+# Add the 15%-100% training precision slider to the left-hand training card.
+stats_start = main_source.index('        text(c, if (trainingLastMs > 0L)', main_source.index("    private fun drawAim(c: Canvas) {"))
+stats_end_marker = '        text(c, trainingMessage.take(23), 88f, 533f, 6.2f, muted)'
+stats_end = main_source.index(stats_end_marker, stats_start) + len(stats_end_marker)
+stats_code = """        text(c, if (trainingLastMs > 0L) "Reação: " + trainingLastMs + " ms" else "Reação: --", 88f, 454f, 7.2f, white)
+        text(c, "PRECISÃO DO TREINO", 88f, 480f, 7.0f, white, true)
+        text(c, headshotRate.toInt().toString() + "%", 174f, 480f, 7.0f, red, true)
+        slider(c, 88f, 496f, 206f, ((headshotRate - 15f) / 85f) * 100f)
+        text(c, "15%  —  100%", 88f, 514f, 6.3f, muted)
+        text(c, if (attempts > 0) "Acertos " + trainingHits + " • Erros " + trainingMisses else "Treino de alvo fictício", 88f, 533f, 6.0f, muted)"""
+main_source = main_source[:stats_start] + stats_code + main_source[stats_end:]
+
+old_preview = """            p.color = if (flag("visual_assist")) red else muted
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.5f
+            c.drawCircle(298f, 510f, 18f, p)
+            c.drawLine(274f, 510f, 322f, 510f, p)
+            c.drawLine(298f, 486f, 298f, 534f, p)
+"""
+new_preview = """            p.color = paletteColor(visual("fov_color", 2f))
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = visual("fov_thickness", 2f).coerceIn(1f, 6f)
+            val previewRadius = 8f + (fovRadius / 360f) * 28f
+            c.drawCircle(298f, 520f, previewRadius, p)
+            c.drawLine(298f - previewRadius - 5f, 520f, 298f - previewRadius + 5f, 520f, p)
+            c.drawLine(298f, 520f - previewRadius - 5f, 298f, 520f - previewRadius + 5f, p)
+"""
+if main_source.count(old_preview) != 1:
+    raise SystemExit("Visual patch: FOV preview circle mismatch.")
+main_source = main_source.replace(old_preview, new_preview, 1)
+
+touch_anchor = """                if (page == 3 && x in 230f..370f && y in 493f..550f) {
+                    tapTrainingArea(x, y)
+                    return true
+                }
+"""
+touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f && y in 486f..506f) {
+                    sliderTarget = "headshot_rate"
+                    dragging = true
+                    updateSlider(x)
+                    return true
+                }
+                if (page == 2 && y in 398f..422f && x in 130f..340f) {
+                    val selected = (((x - 154f) / 42f).roundToInt()).coerceIn(0, 4)
+                    setVisual("esp_color", selected.toFloat())
+                    return true
+                }
+                if (page == 2 && x in 122f..362f && y in 452f..472f) {
+                    sliderTarget = "esp_thickness"
+                    dragging = true
+                    updateSlider(x)
+                    return true
+                }
+                if (page == 2 && x in 112f..376f && y in 494f..522f) {
+                    val selected = (((x - 112f) / 66f).toInt()).coerceIn(0, 3)
+                    setVisual("esp_position", selected.toFloat())
+                    return true
+                }
+                if (page == 3 && x in 234f..360f && y in 394f..416f) {
+                    val selected = (((x - 246f) / 27f).roundToInt()).coerceIn(0, 4)
+                    setVisual("fov_color", selected.toFloat())
+                    return true
+                }
+"""
+if main_source.count(touch_anchor) != 1:
+    raise SystemExit("Visual patch: touch insertion anchor mismatch.")
+main_source = main_source.replace(touch_anchor, touch_code, 1)
+
+old_route = """                    sliderTarget = when {
+                        x in 234f..370f && y in 350f..374f -> "fov_radius"
+                        else -> ""
+                    }
+"""
+new_route = """                    sliderTarget = when {
+                        x in 234f..370f && y in 350f..374f -> "fov_radius"
+                        x in 234f..370f && y in 430f..452f -> "fov_thickness"
+                        else -> ""
+                    }
+"""
+if main_source.count(old_route) != 1:
+    raise SystemExit("Visual patch: slider routing mismatch.")
+main_source = main_source.replace(old_route, new_route, 1)
+
+old_esp_rows = """                        y in 212f..252f -> "esp_line"
+                        y in 256f..296f -> "esp_box"
+                        y in 300f..340f -> "esp_distance"
+                        y in 344f..384f -> "esp_name"
+"""
+new_esp_rows = """                        y in 202f..242f -> "esp_line"
+                        y in 244f..284f -> "esp_box"
+                        y in 286f..326f -> "esp_distance"
+                        y in 328f..368f -> "esp_name"
+"""
+if main_source.count(old_esp_rows) != 1:
+    raise SystemExit("Visual patch: ESP row hitboxes mismatch.")
+main_source = main_source.replace(old_esp_rows, new_esp_rows, 1)
+
+old_limits = """        val left = when (sliderTarget) {
+            "intensity" -> 122f
+            "headshot_rate", "chest_rate" -> 88f
+            else -> 234f
+        }
+        val right = when (sliderTarget) {
+            "intensity" -> 362f
+            "headshot_rate", "chest_rate" -> 206f
+            else -> 360f
+        }
+"""
+new_limits = """        val left = when (sliderTarget) {
+            "intensity" -> 122f
+            "headshot_rate", "chest_rate" -> 88f
+            "esp_thickness" -> 122f
+            else -> 234f
+        }
+        val right = when (sliderTarget) {
+            "intensity" -> 362f
+            "headshot_rate", "chest_rate" -> 206f
+            "esp_thickness" -> 362f
+            else -> 360f
+        }
+"""
+if main_source.count(old_limits) != 1:
+    raise SystemExit("Visual patch: slider bounds mismatch.")
+main_source = main_source.replace(old_limits, new_limits, 1)
+
+old_update = """        when (sliderTarget) {
+            "fov_radius" -> fovRadius = percent * 3.6f
+            "headshot_rate" -> headshotRate = percent
+            "chest_rate" -> chestRate = percent
+            else -> intensity = percent
+        }
+"""
+new_update = """        when (sliderTarget) {
+            "fov_radius" -> fovRadius = percent * 3.6f
+            "headshot_rate" -> headshotRate = 15f + percent * 0.85f
+            "chest_rate" -> chestRate = percent
+            "esp_thickness" -> visualSettings["esp_thickness"] = 1f + percent * 0.05f
+            "fov_thickness" -> visualSettings["fov_thickness"] = 1f + percent * 0.05f
+            else -> intensity = percent
+        }
+"""
+if main_source.count(old_update) != 1:
+    raise SystemExit("Visual patch: slider value mapping mismatch.")
+main_source = main_source.replace(old_update, new_update, 1)
+main_source = main_source.replace(
+    "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap())",
+    "        onStateChanged(enabled, intensity, fovRadius, headshotRate, chestRate, flags.toMap(), visualSettings.toMap())", 1)
+main_activity.write_text(main_source, encoding="utf-8")
+print("Added local training percentage, FOV color/thickness, ESP color/thickness/position, and persistent settings.")
