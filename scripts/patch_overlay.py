@@ -538,6 +538,7 @@ flags_extra = """        val initialFlags = flagKeys.associateWith { key ->
             prefs.getBoolean(key, key == "hide_info")
         }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
+            this["aim_lock_demo"] = prefs.getBoolean("aim_lock_demo", false)
             this["esp_health"] = prefs.getBoolean("esp_health", true)
         }
         val initialVisualSettings = mapOf(
@@ -566,6 +567,7 @@ service_source = service_source.replace(old_service_cb, "onStateChanged = { enab
 service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }\n'
 service_flags_extra = """        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
+            this["aim_lock_demo"] = prefs.getBoolean("aim_lock_demo", false)
             this["esp_health"] = prefs.getBoolean("esp_health", true)
         }
         val initialVisualSettings = mapOf(
@@ -708,8 +710,9 @@ main_source = main_source[:esp_start] + esp_code + main_source[esp_end:]
 fov_start = main_source.index('        text(c, "FOV Radius • DEMO"')
 fov_end_marker = '        pill(c, 282f, 464f, flag("hide_demo_target"), "ON", "OFF")'
 fov_end = main_source.index(fov_end_marker, fov_start) + len(fov_end_marker)
-fov_code = """        toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 234f)
-        text(c, "SIMULAÇÃO LOCAL • NÃO CONTROLA O JOGO", 234f, 340f, 5.8f, muted)
+fov_code = """        toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 88f)
+        toggleRow(c, "AIM LOCK", "aim_lock_demo", 360f, 88f)
+        text(c, "SIMULAÇÃO LOCAL • NÃO CONTROLA O JOGO", 88f, 400f, 5.8f, muted)
         text(c, "FOV Radius • PRÉVIA LOCAL", 234f, 350f, 7.5f, white)
         text(c, fovRadius.toInt().toString(), 342f, 350f, 7.5f, red, true)
         slider(c, 234f, 362f, 360f, fovRadius / 3.6f)
@@ -776,8 +779,12 @@ touch_anchor = """                if (page == 3 && x in 230f..370f && y in 493f.
                     return true
                 }
 """
-touch_code = touch_anchor + """                if (page == 3 && x in 234f..370f && y in 304f..344f) {
+touch_code = touch_anchor + """                if (page == 3 && x in 88f..206f && y in 304f..344f) {
                     setFlag("aim_silent_demo")
+                    return true
+                }
+                if (page == 3 && x in 88f..206f && y in 344f..384f) {
+                    setFlag("aim_lock_demo")
                     return true
                 }
                 if (page == 3 && x in 88f..206f && y in 486f..506f) {
@@ -1068,9 +1075,12 @@ if 'round(c, 78f, 292f, 216f, 620f, 0xFF111116.toInt(), 13f)' in main_source or 
     raise SystemExit("Post-patch validation failed: legacy oversized AIM card boundary remains.")
 
 required_main_markers = {
-    "Aim Silent local demo toggle": 'toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 234f)',
+    "Aim Silent local demo toggle": 'toggleRow(c, "AIM SILENT", "aim_silent_demo", 320f, 88f)',
     "Aim Silent local state persistence": 'this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)',
     "Aim Silent local touch action": 'setFlag("aim_silent_demo")',
+    "Aim Lock local demo toggle": 'toggleRow(c, "AIM LOCK", "aim_lock_demo", 360f, 88f)',
+    "Aim Lock local state persistence": 'this["aim_lock_demo"] = prefs.getBoolean("aim_lock_demo", false)',
+    "Aim Lock local touch action": 'setFlag("aim_lock_demo")'
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
     "ESP health control": '"esp_health"',
