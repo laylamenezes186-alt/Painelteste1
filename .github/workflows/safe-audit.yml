@@ -2,7 +2,7 @@ name: Safe Android Audit
 
 on:
   push:
-    branches: [main, 07-team]
+    branches: [07-team]
   workflow_dispatch:
 
 permissions:
@@ -135,6 +135,7 @@ jobs:
           grep -Fq '<package android:name="com.dts.freefireth"' "$manifest"
           grep -Fq 'private val freeFirePackage = "com.dts.freefireth"' "$service"
           grep -Fq 'getLaunchIntentForPackage(freeFirePackage)' "$service"
+          grep -Fq "applicationId 'com.darkteam.seventeam'" "$app_dir/build.gradle"
           grep -Fq 'android:allowBackup="false"' "$manifest"
           grep -Fq 'android:usesCleartextTraffic="false"' "$manifest"
           grep -Fq 'Acesso demonstrativo local' "$activity"
