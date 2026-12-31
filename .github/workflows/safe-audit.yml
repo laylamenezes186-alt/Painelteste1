@@ -83,6 +83,8 @@ jobs:
           grep -Fq "versionName '1.2.17'" "$app_gradle"
           grep -Fq 'PREMIUM PANEL  •  1.2.17' "$main_source"
           grep -Fq 'TrainingStats.accuracyPercent(trainingHits, attempts)' "$main_source"
+          grep -Fq 'TrainingStats.accuracyLabel(TrainingStats.accuracyPercent(trainingHits, attempts))' "$main_source"
+          grep -Fq 'classifiesAccuracyAtEveryBoundary' "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
           test -s "$project_dir/app/src/main/java/com/example/painel/TrainingStats.kt"
           test -s "$project_dir/app/src/test/java/com/example/painel/TrainingStatsTest.kt"
           grep -Fq 'round(c, 78f, 292f, 216f, 610f, 0xFF111116.toInt(), 13f)' "$main_source"
