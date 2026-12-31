@@ -1115,7 +1115,7 @@ forbidden_markers = (
     "Runtime.getRuntime().exec",
     "ProcessBuilder(",
 )
-combined_source = main_source + "\\n" + service_source
+combined_source = main_source + "\n" + service_source
 present_forbidden = [marker for marker in forbidden_markers if marker in combined_source]
 if present_forbidden:
     raise SystemExit("Safety validation failed; forbidden implementation marker found: " + ", ".join(present_forbidden))
@@ -1549,17 +1549,17 @@ notification_method = '''
             .setContentText("Toque para abrir Opções do desenvolvedor e ativar Depuração sem fio.")
             .setContentIntent(settingsPending)
             .setAutoCancel(true)
-            .addAction(android.app.Notification.Action.Builder(null, "ABRIR CONFIGURAÇÕES", settingsPending).build())
+            .addAction(android.app.Notification.Action.Builder(0, "ABRIR CONFIGURAÇÕES", settingsPending).build())
             .build()
         manager.notify(701, notification)
         Toast.makeText(this, "Aviso criado. Toque na notificação para abrir as configurações.", Toast.LENGTH_LONG).show()
     }
 
 '''
-method_anchor = 'class SystemActivity : Activity() {\\n    override fun onCreate(savedInstanceState: Bundle?) {'
+method_anchor = 'class SystemActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {'
 if generated.count(method_anchor) != 1:
     raise SystemExit("Wireless notification patch aborted: SystemActivity anchor mismatch.")
-generated = generated.replace(method_anchor, 'class SystemActivity : Activity() {\\n' + notification_method + '    override fun onCreate(savedInstanceState: Bundle?) {', 1)
+generated = generated.replace(method_anchor, 'class SystemActivity : Activity() {\n' + notification_method + '    override fun onCreate(savedInstanceState: Bundle?) {', 1)
 button_anchor = '''            addView(KernelUi.button("ABRIR OPÇÕES DO DESENVOLVEDOR") {'''
 if generated.count(button_anchor) != 1:
     raise SystemExit("Wireless notification patch aborted: developer-settings button anchor mismatch.")
