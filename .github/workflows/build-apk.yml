@@ -7,6 +7,7 @@ on:
       - 'VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip'
       - '.github/workflows/build-apk.yml'
       - 'scripts/patch_overlay.py'
+      - 'release.properties'
 
 permissions:
   contents: read
