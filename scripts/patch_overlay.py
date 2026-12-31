@@ -458,7 +458,7 @@ if strings_path.exists():
 else:
     strings_xml = '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>
+    <string name="overlay_floating_title">07 TEAM  •  FLUTUANTE</string>
 </resources>
 '''
 strings_path.write_text(strings_xml, encoding="utf-8")
@@ -1387,10 +1387,19 @@ class HomeActivity : Activity() {
                     }
                     Toast.makeText(this, "Free Fire não está instalado; abrindo a Play Store.", Toast.LENGTH_LONG).show()
                 } else {
-                    if (Settings.canDrawOverlays(this)) {
-                        try { startService(Intent(this, PanelOverlayService::class.java)) } catch (_: Exception) { }
-                    } else {
-                        Toast.makeText(this, "Ative a permissão de sobreposição para usar o painel flutuante.", Toast.LENGTH_LONG).show()
+                    if (!Settings.canDrawOverlays(this)) {
+                        Toast.makeText(this, "Autorize a sobreposição do 07 TEAM e toque em LAUNCH novamente.", Toast.LENGTH_LONG).show()
+                        try {
+                            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        }
+                        return@button
+                    }
+                    try {
+                        startService(Intent(this, PanelOverlayService::class.java))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "O Android bloqueou o início do painel. Confira a permissão de sobreposição.", Toast.LENGTH_LONG).show()
                     }
                     startActivity(launch)
                 }
