@@ -1490,6 +1490,10 @@ android_ns = "{http://schemas.android.com/apk/res/android}"
 application = manifest.find("application")
 if application is None:
     raise SystemExit("Kernel screens: application node missing from AndroidManifest.xml.")
+# Android 13+ requires explicit permission before posting notifications.
+notification_permission = "android.permission.POST_NOTIFICATIONS"
+if not any(node.get(android_ns + "name") == notification_permission for node in manifest.findall("uses-permission")):
+    ET.SubElement(manifest, "uses-permission", {android_ns + "name": notification_permission})
 for activity in list(application.findall("activity")):
     for filt in list(activity.findall("intent-filter")):
         actions = [x.get(android_ns + "name") for x in filt.findall("action")]
@@ -1527,6 +1531,12 @@ tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 generated = screens.read_text(encoding="utf-8")
 notification_method = '''
     private fun postWirelessDebugNotification() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 702)
+            Toast.makeText(this, "Autorize as notificações e toque novamente para criar o aviso.", Toast.LENGTH_LONG).show()
+            return
+        }
         val channelId = "07_wireless_debug"
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         if (android.os.Build.VERSION.SDK_INT >= 26) {
