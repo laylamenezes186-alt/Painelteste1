@@ -997,8 +997,6 @@ esp_layout_replacements = [
      'c.drawLine(120f, 574f, 208f, 574f, p)'),
     ('c.drawLine(120f, 612f, 330f, 612f, p)',
      'c.drawLine(120f, 574f, 330f, 574f, p)'),
-    ('RectF(216f, 582f, 270f, 642f)',
-     'RectF(216f, 550f, 270f, 598f)'),
     ('text(c, "ALVO DEMO", 278f, 594f, 7f, white, false)',
      'text(c, "ALVO DEMO", 278f, 568f, 7f, white, false)'),
     ('text(c, "NOME OCULTO", 278f, 594f, 7f, white, false)',
