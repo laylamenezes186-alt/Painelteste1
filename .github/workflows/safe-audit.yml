@@ -33,7 +33,7 @@ jobs:
           find build-src -maxdepth 5 -type f | sort > audit-report/files.txt
           echo "Arquivos encontrados:"
           cat audit-report/files.txt
-          project_dir="$(dirname "$(find build-src -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)")"
+          project_dir="$(dirname "$(find build-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
           {
             echo "=== Root build.gradle ==="
             if [ -f "$project_dir/build.gradle" ]; then cat "$project_dir/build.gradle"; else echo "Não encontrado"; fi
