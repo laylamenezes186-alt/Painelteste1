@@ -1,0 +1,64 @@
+name: Safe Android Audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract project archive
+        run: |
+          mkdir -p build-src audit-report
+          unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
+          find build-src -maxdepth 4 -type f | sort > audit-report/files.txt
+          echo "Arquivos encontrados:" 
+          cat audit-report/files.txt
+
+      - name: Inspect Android security configuration
+        run: |
+          set +e
+          find build-src -name AndroidManifest.xml -print > audit-report/manifests.txt
+          while IFS= read -r manifest; do
+            echo "===== $manifest =====" >> audit-report/manifest-review.txt
+            grep -nE 'uses-permission|android:exported|usesCleartextTraffic|debuggable|allowBackup|SYSTEM_ALERT_WINDOW' "$manifest" >> audit-report/manifest-review.txt
+          done < audit-report/manifests.txt
+          cat audit-report/manifest-review.txt || true
+
+      - name: Run Android lint and unit tests
+        id: android_tests
+        run: |
+          if [ ! -f build-src/settings.gradle ] && [ ! -f build-src/settings.gradle.kts ]; then
+            echo "Gradle settings file not found at archive root." | tee audit-report/test-status.txt
+            exit 1
+          fi
+          cd build-src
+          gradle --no-daemon --stacktrace :app:lintDebug :app:testDebugUnitTest 2>&1 | tee ../audit-report/gradle-tests.log
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novaryx-safe-audit-report
+          path: audit-report/
+          if-no-files-found: warn
+          retention-days: 14
