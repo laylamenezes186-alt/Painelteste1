@@ -64,6 +64,13 @@ jobs:
           mkdir -p build-src
           unzip -q VEXYRON_PREMIUM_PANEL_v1.2.11_GITHUB_BUILD.zip -d build-src
           python3 scripts/patch_overlay.py
+          generated_strings="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/src/main/res/values/strings.xml"
+          generated_kernel="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11/app/src/main/java/com/example/painel/KernelScreens.kt"
+          grep -Fq "07 TEAM  •  FLUTUANTE" "$generated_strings"
+          grep -Fq "ACTION_MANAGE_OVERLAY_PERMISSION" "$generated_kernel"
+          grep -Fq 'getLaunchIntentForPackage(gamePackage)' "$generated_kernel"
+          grep -Fq 'gameCard("Free Fire"' "$generated_kernel"
+          echo "Juiz conferiu o rótulo 07, solicitação de permissão, launcher do Free Fire original e cartão do jogo."
           project="build-src/VEXYRON_PREMIUM_PANEL_v1.2.11"
           app_gradle="$project/app/build.gradle"
           main_source="$project/app/src/main/java/com/example/painel/MainActivity.kt"
