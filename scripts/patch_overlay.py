@@ -538,6 +538,7 @@ flags_extra = """        val initialFlags = flagKeys.associateWith { key ->
             prefs.getBoolean(key, key == "hide_info")
         }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
+            this["esp_health"] = prefs.getBoolean("esp_health", true)
         }
         val initialVisualSettings = mapOf(
             "esp_color" to prefs.getFloat("esp_color", 0f),
@@ -565,6 +566,7 @@ service_source = service_source.replace(old_service_cb, "onStateChanged = { enab
 service_flags_anchor = '        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }\n'
 service_flags_extra = """        val flags = flagKeys.associateWith { key -> prefs.getBoolean(key, key == "hide_info") }.toMutableMap().apply {
             this["aim_silent_demo"] = prefs.getBoolean("aim_silent_demo", false)
+            this["esp_health"] = prefs.getBoolean("esp_health", true)
         }
         val initialVisualSettings = mapOf(
             "esp_color" to prefs.getFloat("esp_color", 0f),
@@ -641,7 +643,7 @@ esp_code = """    private fun drawEsp(c: Canvas) {
         section(c, "ESP • DEMONSTRAÇÃO LOCAL", 108f, 180f)
         round(c, 108f, 198f, 378f, 390f, card, 14f)
         toggleRow(c, "ESP LINHA", "esp_line", 222f, 122f)
-        toggleRow(c, "ESP CAIXA", "esp_box", 264f, 122f)
+        toggleRow(c, "ESP VIDA", "esp_health", 264f, 122f)
         toggleRow(c, "ESP DISTÂNCIA", "esp_distance", 306f, 122f)
         toggleRow(c, "ESP NOME", "esp_name", 348f, 122f)
         text(c, "COR", 112f, 414f, 7.5f, white, true)
@@ -684,17 +686,18 @@ esp_code = """    private fun drawEsp(c: Canvas) {
                 else -> c.drawLine(120f, 612f, 330f, 612f, p)
             }
         }
-        if (flag("esp_box")) {
-            p.color = color
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = width
-            c.drawRoundRect(RectF(216f, 582f, 270f, 642f), 5f, 5f, p)
-            p.style = Paint.Style.FILL
+        if (flag("esp_health")) {
+            val healthLeft = 278f
+            val healthTop = 572f
+            val healthWidth = 76f
+            round(c, healthLeft, healthTop, healthLeft + healthWidth, healthTop + 7f, line, 3f)
+            round(c, healthLeft, healthTop, healthLeft + healthWidth * 0.75f, healthTop + 7f, 0xFF69F0AE.toInt(), 3f)
+            text(c, "VIDA 75% (fictícia)", healthLeft, healthTop + 19f, 6.5f, white, false)
         }
         if (flag("esp_name") && !flag("hide_info")) text(c, "ALVO DEMO", 278f, 594f, 7f, white, false)
         else if (flag("esp_name")) text(c, "NOME OCULTO", 278f, 594f, 7f, white, false)
         if (flag("esp_distance")) text(c, "12 m (fictício)", 278f, 610f, 7f, white, false)
-        if (!flag("esp_line") && !flag("esp_box") && !flag("esp_name") && !flag("esp_distance")) {
+        if (!flag("esp_line") && !flag("esp_health") && !flag("esp_name") && !flag("esp_distance")) {
             centered(c, "Ative uma opção para ver a prévia", 243f, 610f, 7.5f, muted)
         }
     }
@@ -841,7 +844,7 @@ old_esp_rows = """                        y in 212f..252f -> "esp_line"
                         y in 344f..384f -> "esp_name"
 """
 new_esp_rows = """                        y in 202f..242f -> "esp_line"
-                        y in 244f..284f -> "esp_box"
+                        y in 244f..284f -> "esp_health"
                         y in 286f..326f -> "esp_distance"
                         y in 328f..368f -> "esp_name"
 """
@@ -1072,7 +1075,7 @@ required_main_markers = {
     "Aim Silent local touch action": 'setFlag("aim_silent_demo")',
     "local ESP preview renderer": "private fun drawEsp(c: Canvas)",
     "ESP line control": '"esp_line"',
-    "ESP box control": '"esp_box"',
+    "ESP health control": '"esp_health"',
     "ESP distance control": '"esp_distance"',
     "ESP name control": '"esp_name"',
     "ESP color persistence": '"esp_color" to prefs.getFloat',
