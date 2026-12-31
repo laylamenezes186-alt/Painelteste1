@@ -10,12 +10,11 @@ old_width = """        val screenWidthDp = (resources.displayMetrics.widthPixels
 new_width = ""
 old_view_marker = """        val view = PanelView("""
 new_view_marker = """        val screenWidthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        // Nunca cria uma janela mais larga que a área disponível, inclusive em telas compactas.
-        val widthDp = (screenWidthDp - 16).coerceAtLeast(1).coerceAtMost(400)
-        val maxHorizontalOffsetDp = ((screenWidthDp - widthDp) / 2).coerceAtLeast(0)
         val screenHeightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        val expandedContentHeightDp = (screenHeightDp - 96).coerceAtLeast(160).coerceAtMost(610)
-        val compactContentHeightDp = (expandedContentHeightDp - 50).coerceAtLeast(120)
+        val widthDp = OverlaySizing.windowWidthDp(screenWidthDp)
+        val maxHorizontalOffsetDp = OverlaySizing.maxHorizontalOffsetDp(screenWidthDp, widthDp)
+        val expandedContentHeightDp = OverlaySizing.expandedContentHeightDp(screenHeightDp)
+        val compactContentHeightDp = OverlaySizing.compactContentHeightDp(expandedContentHeightDp)
 
         val view = PanelView("""
 old_start_guard = """        if (overlayRoot == null) showOverlay()
@@ -172,6 +171,71 @@ service_source = service_source.replace(
 )
 target.write_text(service_source, encoding="utf-8")
 print("Removed SDK checks already guaranteed by minSdk 23.")
+
+# Keep responsive sizing in a pure helper with executable unit tests.
+(ROOT / "OverlaySizing.kt").write_text('''package com.example.painel
+
+internal object OverlaySizing {
+    fun windowWidthDp(screenWidthDp: Int): Int =
+        (screenWidthDp - 16).coerceAtLeast(1).coerceAtMost(400)
+
+    fun maxHorizontalOffsetDp(screenWidthDp: Int, widthDp: Int): Int =
+        ((screenWidthDp - widthDp) / 2).coerceAtLeast(0)
+
+    fun expandedContentHeightDp(screenHeightDp: Int): Int =
+        (screenHeightDp - 96).coerceAtLeast(160).coerceAtMost(610)
+
+    fun compactContentHeightDp(expandedContentHeightDp: Int): Int =
+        (expandedContentHeightDp - 50).coerceAtLeast(120)
+}
+''', encoding="utf-8")
+
+app_gradle = ROOT.parents[5] / "build.gradle"
+gradle_text = app_gradle.read_text(encoding="utf-8")
+if "testImplementation 'junit:junit:4.13.2'" not in gradle_text:
+    gradle_text += "\n\ndependencies {\n    testImplementation 'junit:junit:4.13.2'\n}\n"
+app_gradle.write_text(gradle_text, encoding="utf-8")
+
+test_dir = ROOT.parents[4] / "test/java/com/example/painel"
+test_dir.mkdir(parents=True, exist_ok=True)
+(test_dir / "OverlaySizingTest.kt").write_text('''package com.example.painel
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OverlaySizingTest {
+    @Test
+    fun windowWidthNeverExceedsCompactScreenOrMaximum() {
+        assertEquals(1, OverlaySizing.windowWidthDp(1))
+        assertEquals(304, OverlaySizing.windowWidthDp(320))
+        assertEquals(400, OverlaySizing.windowWidthDp(800))
+    }
+
+    @Test
+    fun horizontalOffsetNeverBecomesNegative() {
+        assertEquals(0, OverlaySizing.maxHorizontalOffsetDp(320, 400))
+        assertEquals(8, OverlaySizing.maxHorizontalOffsetDp(320, 304))
+    }
+
+    @Test
+    fun expandedHeightStaysWithinSafeBounds() {
+        assertEquals(160, OverlaySizing.expandedContentHeightDp(100))
+        assertEquals(504, OverlaySizing.expandedContentHeightDp(600))
+        assertEquals(610, OverlaySizing.expandedContentHeightDp(1000))
+    }
+
+    @Test
+    fun compactHeightRemainsUsableAndBelowExpandedHeight() {
+        val compact = OverlaySizing.compactContentHeightDp(504)
+        assertEquals(454, compact)
+        assertTrue(compact < 504)
+        assertTrue(OverlaySizing.compactContentHeightDp(160) >= 120)
+    }
+}
+''', encoding="utf-8")
+print("Responsive sizing helper and unit tests added.")
+
 
 
 print("Overlay patch applied: responsive width and bounded drag.")
