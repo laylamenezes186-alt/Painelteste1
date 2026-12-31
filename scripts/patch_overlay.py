@@ -1229,11 +1229,11 @@ import android.widget.TextView
 import android.widget.Toast
 
 private object KernelUi {
-    val bg = Color.rgb(12, 4, 7)
-    val panel = Color.rgb(22, 5, 8)
-    val red = Color.rgb(239, 25, 43)
-    val white = Color.rgb(250, 244, 245)
-    val muted = Color.rgb(190, 160, 165)
+    val bg = Color.rgb(13, 14, 17)
+    val panel = Color.rgb(29, 30, 34)
+    val red = Color.rgb(190, 28, 42)
+    val white = Color.rgb(248, 248, 248)
+    val muted = Color.rgb(185, 188, 194)
     fun shape(color: Int, stroke: Int = red, radius: Float = 22f): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = radius; setStroke(2, stroke) }
     fun label(text: String, size: Float, color: Int = white, bold: Boolean = false): TextView =
@@ -1258,6 +1258,12 @@ private object KernelUi {
         }
         root.addView(label("07 Kernel", 30f, red, true), LinearLayout.LayoutParams(-1, 58))
         root.addView(label(title, 11f, muted, true), LinearLayout.LayoutParams(-1, 30))
+        val holiday = label("✦  Boas Festas • 07 TEAM  ✦", 12f, white, true)
+        root.addView(holiday, LinearLayout.LayoutParams(-1, 28))
+        android.animation.ObjectAnimator.ofFloat(holiday, "alpha", 0.45f, 1f).apply {
+            duration = 1100L; repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = android.animation.ValueAnimator.REVERSE; start()
+        }
         return root
     }
     fun card(context: Context): LinearLayout = LinearLayout(context).apply {
@@ -1371,16 +1377,13 @@ class HomeActivity : Activity() {
             card.addView(KernelUi.label("Version: $version", 11f, KernelUi.white))
             card.addView(KernelUi.label("Status: verificação local", 10f, Color.rgb(90, 220, 130)))
             card.addView(KernelUi.button("▶  LAUNCH") {
-                if (pkg != gamePackage) {
-                    Toast.makeText(this, "Este card é apenas demonstrativo.", Toast.LENGTH_SHORT).show()
-                    return@button
-                }
-                val launch = packageManager.getLaunchIntentForPackage(gamePackage)
+                val launch = if (pkg == gamePackage) packageManager.getLaunchIntentForPackage(gamePackage)
+                    else packageManager.getLaunchIntentForPackage(pkg)
                 if (launch == null) {
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$gamePackage")))
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
                     } catch (_: Exception) {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$gamePackage")))
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
                     }
                     Toast.makeText(this, "Free Fire não está instalado; abrindo a Play Store.", Toast.LENGTH_LONG).show()
                 } else {
@@ -1394,27 +1397,72 @@ class HomeActivity : Activity() {
             })
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         }
-        gameCard("Free Fire MAX", "Global • Android", "Instalada no dispositivo", gamePackage)
-        gameCard("Free Fire MAX", "India • card demonstrativo", "—", "demo.invalid")
-        gameCard("8 Ball Pool", "Global • card demonstrativo", "—", "demo.invalid")
+        gameCard("Free Fire", "Oficial • Google Play / Garena", "Versão da Play Store", gamePackage)
+        gameCard("Free Fire MAX", "1FF Max • Global", "Versão da Play Store", "com.dts.freefiremax")
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("⌂\nHome", "⚙\nSettings", "✦\nSuporte").forEach { item ->
+        listOf("⌂\nHome", "⚙\nSistema", "✦\nSuporte").forEach { item ->
             val tab = TextView(this).apply {
                 text = item; gravity = Gravity.CENTER; textSize = 13f
                 setTextColor(KernelUi.white); setPadding(8, 12, 8, 8)
                 setOnClickListener {
-                    Toast.makeText(this@HomeActivity, when (item.substringAfter('\n')) {
-                        "Settings" -> "Configurações locais do painel"
-                        "Suporte" -> "Suporte do projeto 07 Kernel"
-                        else -> "Home"
-                    }, Toast.LENGTH_SHORT).show()
+                    when (item.substringAfter('\n')) {
+                        "Sistema" -> startActivity(Intent(this@HomeActivity, SystemActivity::class.java))
+                        "Suporte" -> Toast.makeText(this@HomeActivity, "Suporte do projeto 07 Kernel", Toast.LENGTH_SHORT).show()
+                        else -> { /* Home já está visível. */ }
+                    }
                 }
             }
             nav.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(nav)
+        setContentView(root)
+    }
+}
+
+ 
+class SystemActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = KernelUi.page(this, "SISTEMA • PERMISSÕES")
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val intro = KernelUi.card(this).apply {
+            addView(KernelUi.label("CONTROLE COM AUTORIZAÇÃO", 15f, KernelUi.white, true))
+            addView(KernelUi.label("O Android mantém as permissões sob seu controle. Escolha o que abrir e confirme cada autorização nas configurações do aparelho.", 12f, KernelUi.muted))
+        }
+        content.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val wireless = KernelUi.card(this).apply {
+            addView(KernelUi.label("DEPURAÇÃO POR WI-FI", 16f, KernelUi.white, true))
+            addView(KernelUi.label("Android 11 ou superior: ative Opções do desenvolvedor > Depuração sem fio. Depois use Emparelhar dispositivo com código e confirme o código no Shizuku.", 12f, KernelUi.muted))
+            addView(KernelUi.button("ABRIR OPÇÕES DO DESENVOLVEDOR") {
+                try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+                catch (_: Exception) { Toast.makeText(this@SystemActivity, "Abra Configurações > Sistema > Opções do desenvolvedor.", Toast.LENGTH_LONG).show() }
+            }, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 10 })
+        }
+        content.addView(wireless, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val shizuku = KernelUi.card(this).apply {
+            addView(KernelUi.label("SHIZUKU • SEM ROOT", 16f, KernelUi.white, true))
+            addView(KernelUi.label("O Shizuku permite que apps compatíveis solicitem APIs de nível ADB. Autorize somente aplicativos confiáveis. O serviço pode precisar ser iniciado novamente após reiniciar o telefone.", 12f, KernelUi.muted))
+            addView(KernelUi.button("ABRIR / INSTALAR SHIZUKU") {
+                val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                if (launch != null) startActivity(launch)
+                else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")))
+            }, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 10 })
+        }
+        content.addView(shizuku, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        val permissions = KernelUi.card(this).apply {
+            addView(KernelUi.label("PERMISSÕES DO 07 TEAM", 16f, KernelUi.white, true))
+            addView(KernelUi.label("Veja e altere manualmente as permissões concedidas ao próprio painel. Para outros aplicativos, o Android abre a tela oficial de informações de cada app.", 12f, KernelUi.muted))
+            addView(KernelUi.button("ABRIR PERMISSÕES DO PAINEL") {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 10 })
+        }
+        content.addView(permissions, LinearLayout.LayoutParams(-1, -2))
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(KernelUi.button("VOLTAR") { finish() }, LinearLayout.LayoutParams(-1, 48))
         setContentView(root)
     }
 }
@@ -1446,7 +1494,7 @@ ET.SubElement(filt, "category", {android_ns + "name": "android.intent.category.L
 ET.SubElement(application, "activity", {
     android_ns + "name": ".HomeActivity",
     android_ns + "exported": "false",
-    android_ns + "screenOrientation": "portrait"
+    android_ns + "screenOrientation": "landscape"
 })
 ET.indent(tree, space="    ")
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
