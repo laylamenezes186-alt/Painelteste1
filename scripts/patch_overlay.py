@@ -453,7 +453,7 @@ if strings_path.exists():
         raise SystemExit("Patch abortado: strings.xml existente não possui fechamento resources.")
     strings_xml = strings_xml.replace(
         "</resources>",
-        '    <string name="overlay_floating_title">VEXYRON  •  FLUTUANTE</string>\n</resources>',
+        '    <string name="overlay_floating_title">DARK TEAM  •  FLUTUANTE</string>\n</resources>',
         1
     )
 else:
@@ -1021,8 +1021,8 @@ app_gradle_text = app_gradle_text.replace("versionName '1.2.11'", f"versionName 
 app_gradle.write_text(app_gradle_text, encoding="utf-8")
 
 main_source = main_activity.read_text(encoding="utf-8")
-old_version_label = 'text(c, "PREMIUM PANEL  •  1.2.11", 24f, 57f, 9f, muted)'
-new_version_label = f'text(c, "PREMIUM PANEL  •  {release_version}", 24f, 57f, 9f, muted)'
+old_version_label = 'text(c, "DARK TEAM  •  1.2.11", 24f, 57f, 9f, muted)'
+new_version_label = f'text(c, "DARK TEAM  •  {release_version}", 24f, 57f, 9f, muted)'
 if main_source.count(old_version_label) != 1:
     raise SystemExit("Version bump aborted: panel version label mismatch.")
 main_activity.write_text(main_source.replace(old_version_label, new_version_label, 1), encoding="utf-8")
@@ -1091,4 +1091,4 @@ present_forbidden = [marker for marker in forbidden_markers if marker in combine
 if present_forbidden:
     raise SystemExit("Safety validation failed; forbidden implementation marker found: " + ", ".join(present_forbidden))
 
-print("Post-patch validation passed: ESP/FOV/training controls, preference wiring, official launcher, and standalone-overlay safety markers.")
+print("Post-patch validation passed: Dark Team branding, ESP/FOV/training demo controls, preference wiring, official launcher, and standalone-overlay safety markers.")
